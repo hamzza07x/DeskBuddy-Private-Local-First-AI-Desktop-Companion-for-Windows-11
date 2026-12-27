@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+.coverage
+htmlcov/
+
+# DeskBuddy runtime data (private screenshots, reports, logs, local DB, config)
+data/
+reports/
+logs/
+runtime/
+*.db
+*.db-wal
+*.db-shm
+*.log
+
+# Build outputs
+build/
+dist/
+*.spec.bak
+installer/output/
+
+# IDE / OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

@@ -1,0 +1,45 @@
+DeskBuddy 1.0.0 — private, local-first AI desktop companion
+============================================================
+
+What this installer does
+------------------------
+* Installs DeskBuddy for your Windows user account in:
+      %LOCALAPPDATA%\Programs\DeskBuddy
+  No administrator rights are required.
+* Adds a Start-menu shortcut, an uninstaller and (optionally) a desktop shortcut.
+* Optionally starts DeskBuddy when you sign in (unchecked by default; you can
+  change it later in DeskBuddy Settings or in the installer's task list).
+
+What DeskBuddy does NOT do on install
+-------------------------------------
+* It does NOT start monitoring. Nothing is captured until you finish onboarding
+  and explicitly enable monitoring. Monitoring is off by default.
+* It does NOT send any data to the cloud. Screenshots stay on this PC and are
+  analyzed only by a local Ollama model on 127.0.0.1.
+* It does NOT send email without your approval.
+
+Requirements
+------------
+* Windows 11 (64-bit).
+* Ollama for Windows for local AI analysis (https://ollama.com/download/windows)
+  with a vision model such as qwen3-vl:2b-instruct (about 1.9 GB):
+      ollama pull qwen3-vl:2b-instruct
+  DeskBuddy runs without Ollama in capture-only mode, but reports will note that
+  no AI analysis was available.
+
+Your data
+---------
+Settings, database, reports, logs and (until retention deletes them) raw
+screenshots are stored in:
+      %LOCALAPPDATA%\DeskBuddy
+Uninstalling keeps this folder unless you explicitly choose to delete it in
+the uninstaller. SMTP passwords are stored in Windows Credential Manager
+(service name "DeskBuddy"), never in config files.
+
+SmartScreen note
+----------------
+This build is not code-signed, so Windows SmartScreen may show a warning the
+first time you run the installer or DeskBuddy.exe. On systems with Smart App
+Control enforced, unsigned executables may be blocked by Windows policy.
+
+Click Next to continue.
