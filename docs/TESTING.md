@@ -35,6 +35,18 @@ python -m pytest -q
 
 The 4 skipped tests are `tests/test_live_ai.py`, which is gated by `DESKBUDDY_LIVE_AI=1`. Collection is 186 tests total (182 offline + 4 live).
 
+### Clean-clone and CI verification (recorded 27 Dec 2026)
+
+```powershell
+git clone --depth 1 https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11.git repo-verify
+cd repo-verify
+python -m pytest -q
+# 182 passed, 4 skipped in 22.89s  (commit 1fe572b)
+```
+
+- A clean clone of the public repository runs the full offline suite with no extra files. This check caught a real packaging bug in the first push: the unanchored `reports/` rule in `.gitignore` had excluded the `app/reports/` source package (6 files, including both Jinja templates) from Git. The rule is now anchored to the project root (`/reports/`, `/data/`, `/logs/`, `/runtime/`) and the package is tracked. The v1.0.0 tag was moved to the fixed commit.
+- GitHub Actions [workflow run 52061267358](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/actions/runs/52061267358) on `windows-latest` with Python 3.12 passed all steps: checkout, Python setup, dependency install and `python -m pytest -q`, on commit `1fe572b`. Earlier runs on `74b7dad` and `39f94d0` failed before running tests because `actions/checkout@v4` cannot check out GitHub's SHA-256 object-format repository; the workflow now uses `actions/checkout@v7` (v6.0.3 or later is required) and `actions/setup-python@v7`.
+
 ### Live suite (recorded 26 Dec 2026, Ollama 0.40.26, both Instruct models installed)
 
 ```powershell
@@ -152,7 +164,8 @@ Start-Process .\installer\output\DeskBuddy-Setup-1.0.0.exe `
 - **CLI:** `python run_deskbuddy.py --version` prints `DeskBuddy 1.0.0` (exit 0); `python run_deskbuddy.py --help` lists all flags and exits 0. A literal `%LOCALAPPDATA%` in the `--data-dir` help text previously crashed `--help` with `ValueError: unsupported format character`; the percent signs are now escaped for argparse, covered by `test_cli_help_and_version_work_without_starting_qt`, and included in the rebuilt EXE.
 - **Launch assets:** `python scripts/make_launch_carousel.py --out <folder>` renders four 1080 × 1350 slides from the real dashboard screenshots and the Pip asset. The slides, `linkedin.txt` (SEO/AEO post, 2,671 characters, first comment, alt text) and `github.txt` (repo title, About description, topics) are in `C:\Users\hamzz\OneDrive\Desktop\DeskBuddy-Launch`.
 - **Single instance:** exercised at the lock level in `test_core.py` (real Win32 mutex in temp-scoped names) and covered by the `notify_existing_instance` code path; launching two frozen EXE copies could not be exercised on this machine because of the Application Control policy described above.
-- **Automated CI:** `.github/workflows/tests.yml` runs the offline suite on `windows-latest` with Python 3.12 for pushes and pull requests; see the repository's Actions tab for the latest run.
+- **Automated CI:** `.github/workflows/tests.yml` runs the offline suite on `windows-latest` with Python 3.12 for pushes and pull requests. The run for commit `1fe572b` (27 Dec 2026) completed with conclusion `success`; see [Actions](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/actions) for later runs.
+- **GitHub release:** [`v1.0.0`](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/releases/tag/v1.0.0) was published on 27 Dec 2026 with `DeskBuddy-Setup-1.0.0.exe` (46,824,459 bytes) and `DeskBuddy-1.0.0-windows-x64-portable.zip` (65,876,375 bytes). The SHA-256 digests computed by GitHub for the uploaded assets match the local hashes recorded in the packaging section above (`3E2F0B4E...E281E09` and `8058F49B...A2E92B2`). The tag points at fixed commit `1fe572b`.
 
 ## What is not covered by the recorded runs
 

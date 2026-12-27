@@ -65,7 +65,7 @@ Prebuilt **v1.0.0** downloads are attached to the [GitHub release](https://githu
 | [`DeskBuddy-Setup-1.0.0.exe`](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/releases/download/v1.0.0/DeskBuddy-Setup-1.0.0.exe) | Per-user installer (Inno Setup 6.7.3), 44.7 MB. Unsigned. |
 | [`DeskBuddy-1.0.0-windows-x64-portable.zip`](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/releases/download/v1.0.0/DeskBuddy-1.0.0-windows-x64-portable.zip) | Portable onedir PyInstaller build, 62.8 MB zipped. Unsigned. |
 
-Both binaries are unsigned: on a PC with Smart App Control or Application Control enforced, Windows may refuse to start them. In that case sign them with a trusted code-signing certificate or run from source. Verify downloads with the SHA-256 values in the [release notes](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/releases/tag/v1.0.0) and [docs/TESTING.md](docs/TESTING.md).
+Both binaries are unsigned: on a PC with Smart App Control or Application Control enforced, Windows may refuse to start them. In that case sign them with a trusted code-signing certificate or run from source. Verify downloads against the SHA-256 values below (also listed in the [release notes](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/releases/tag/v1.0.0) and [docs/TESTING.md](docs/TESTING.md)).
 
 | File | SHA-256 |
 | --- | --- |
