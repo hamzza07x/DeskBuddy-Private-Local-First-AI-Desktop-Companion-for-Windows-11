@@ -1,6 +1,7 @@
 # DeskBuddy
 
 [![tests](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/actions/workflows/tests.yml/badge.svg)](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/actions/workflows/tests.yml)
+[![release](https://img.shields.io/github/v/release/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11)](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/releases/tag/v1.0.0)
 
 **A private, local-first AI desktop companion for Windows 11.** DeskBuddy captures periodic screenshots *only while you have monitoring enabled*, understands them with a local vision model through [Ollama](https://ollama.com) (no cloud AI, no uploads), groups your activity into sessions, and writes evidence-based daily HTML/TXT reports. Email delivery is optional, manual by default, and only runs automatically after an explicit, revocable approval.
 
@@ -56,6 +57,22 @@ On first launch an onboarding dialog explains what DeskBuddy does. Nothing is ca
 ### Installed build
 
 If you built or received the packaged app, run `dist\DeskBuddy\DeskBuddy.exe` (or install with `installer\output\DeskBuddy-Setup-1.0.0.exe`). Installed copies keep user data in `%LOCALAPPDATA%\DeskBuddy` so updates never touch your settings, database or reports.
+
+Prebuilt **v1.0.0** downloads are attached to the [GitHub release](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/releases/tag/v1.0.0):
+
+| Asset | Notes |
+| --- | --- |
+| [`DeskBuddy-Setup-1.0.0.exe`](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/releases/download/v1.0.0/DeskBuddy-Setup-1.0.0.exe) | Per-user installer (Inno Setup 6.7.3), 44.7 MB. Unsigned. |
+| [`DeskBuddy-1.0.0-windows-x64-portable.zip`](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/releases/download/v1.0.0/DeskBuddy-1.0.0-windows-x64-portable.zip) | Portable onedir PyInstaller build, 62.8 MB zipped. Unsigned. |
+
+Both binaries are unsigned: on a PC with Smart App Control or Application Control enforced, Windows may refuse to start them. In that case sign them with a trusted code-signing certificate or run from source. Verify downloads with the SHA-256 values in the [release notes](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/releases/tag/v1.0.0) and [docs/TESTING.md](docs/TESTING.md).
+
+| File | SHA-256 |
+| --- | --- |
+| `DeskBuddy-Setup-1.0.0.exe` | `3E2F0B4EB676ADD55C52253640AB1D5A80FC02B09D0B9574FD4EC20E7E281E09` |
+| `DeskBuddy-1.0.0-windows-x64-portable.zip` | `8058F49BD571E5EE84BECFCE5117BF90577821CD7BA49D99DF7DAC0DAA2E92B2` |
+
+Inside the portable zip, `DeskBuddy\DeskBuddy.exe` has SHA-256 `A9AE57119292895A4F581E1AEB578EB525A947E1C91CBEBAE83AE94BC6832540`.
 
 ## Command line
 
