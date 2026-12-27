@@ -1,0 +1,68 @@
+DESKBUDDY DAILY ACTIVITY REPORT
+Date: {{ report_date }} ({{ weekday }})
+Generated: {{ generated_at }}
+Local-only analysis · no screenshots included · durations are estimates
+================================================================================
+
+{% for section in analysis.sections %}
+{{ section.id }}. {{ section.title|upper }}
+--------------------------------------------------------------------------------
+{% for p in section.paragraphs %}{{ p }}
+
+{% endfor %}
+{% if section.id == 'A' and section.facts %}
+{% for fact in section.facts %}  {{ fact.label }}: {{ fact.value }}
+{% endfor %}
+{% endif %}
+{% if section.id == 'B' %}
+{% if sessions %}
+{% for s in sessions %}
+  [{{ s.start_time }}–{{ s.end_time }}] {{ s.primary_application }} · {{ s.category }} · {{ s.classification }}
+    Estimated time: about {{ s.observed_seconds|duration }} ({{ s.screenshot_count }} observations: {{ s.unique_observations }} unique, {{ s.duplicate_observations }} duplicate)
+    Applications: {{ s.applications|join(', ') }}
+    Visible task: {{ s.task_description or 'No task description was supported by the evidence.' }}
+    Model confidence: {{ '%.2f'|format(s.confidence) }}
+{% if s.evidence %}    Evidence:
+{% for ev in s.evidence[:3] %}      - {{ ev }}
+{% endfor %}{% endif %}
+{% endfor %}
+{% else %}
+  No session could be formed because there were no analyzed observations.
+{% endif %}
+{% endif %}
+{% if section.bullets and section.id not in ('B', 'H') %}
+{% for b in section.bullets %}  - {{ b }}
+{% endfor %}
+{% endif %}
+{% if section.app_bullets %}
+  Applications (estimated observed time):
+{% for b in section.app_bullets %}  - {{ b }}
+{% endfor %}
+{% endif %}
+{% if section.examples %}
+  Examples:
+{% for b in section.examples %}  - {{ b }}
+{% endfor %}
+{% endif %}
+{% if section.id == 'H' %}
+{% for rec in analysis.recommendations %}
+  {{ loop.index }}. [{{ rec.category|replace('_', ' ') }}] {{ rec.text }}
+     Why: {{ rec.rationale }}
+     Basis: {{ rec.evidence|join('; ') if rec.evidence else 'session summary' }} (rule confidence {{ '%.2f'|format(rec.confidence) }})
+{% endfor %}
+{% if not analysis.recommendations %}
+  No rule-based recommendation was triggered by today's data.
+{% endif %}
+
+  Data quality & limitations:
+{% for limit in section.limitation_bullets %}  - {{ limit }}
+{% endfor %}
+{% endif %}
+{% endfor %}
+================================================================================
+Analysis method: deterministic, evidence-based rules over stored observations and local VLM results.
+Model used: {{ analysis.quality.model_used }}
+Coverage window: {{ analysis.coverage.start or '—' }} -> {{ analysis.coverage.end or '—' }}
+Estimated observed: {{ analysis.coverage.observed_seconds|duration }} · Uncovered in window: {{ analysis.coverage.unknown_seconds|duration }}
+{{ analysis.quality.duration_method }}
+This report contains no screenshot images or raw screen contents.

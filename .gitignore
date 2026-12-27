@@ -10,10 +10,11 @@ venv/
 htmlcov/
 
 # DeskBuddy runtime data (private screenshots, reports, logs, local DB, config)
-data/
-reports/
-logs/
-runtime/
+# Anchored to the project root so source packages like app/reports/ are tracked.
+/data/
+/reports/
+/logs/
+/runtime/
 *.db
 *.db-wal
 *.db-shm
