@@ -1,6 +1,10 @@
 # DeskBuddy
 
+[![tests](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/actions/workflows/tests.yml/badge.svg)](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/actions/workflows/tests.yml)
+
 **A private, local-first AI desktop companion for Windows 11.** DeskBuddy captures periodic screenshots *only while you have monitoring enabled*, understands them with a local vision model through [Ollama](https://ollama.com) (no cloud AI, no uploads), groups your activity into sessions, and writes evidence-based daily HTML/TXT reports. Email delivery is optional, manual by default, and only runs automatically after an explicit, revocable approval.
+
+**Repository:** [hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11)
 
 Pip, the desk companion, is an original transparent always-on-top mascot that never steals focus and shows at a glance whether monitoring is on, paused, thinking, or needs attention.
 
@@ -163,7 +167,7 @@ $env:DESKBUDDY_LIVE_AI = "1"
 python -m pytest tests/test_live_ai.py -q -s
 ```
 
-See [docs/TESTING.md](docs/TESTING.md) for the full test matrix and [docs/BENCHMARKS.md](docs/BENCHMARKS.md) for the measured numbers on the target hardware (i5-1334U, 16 GB RAM, Iris Xe, CPU inference).
+See [docs/TESTING.md](docs/TESTING.md) for the full test matrix and [docs/BENCHMARKS.md](docs/BENCHMARKS.md) for the measured numbers on the target hardware (i5-1334U, 16 GB RAM, Iris Xe, CPU inference). The same offline suite runs on GitHub Actions (Windows, Python 3.12) through [`.github/workflows/tests.yml`](.github/workflows/tests.yml).
 
 ## Building the Windows app
 

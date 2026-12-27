@@ -84,7 +84,66 @@ python -m pytest tests/test_live_ai.py -q -s -k "status or process_one"
 
 ## Packaging verification
 
-@@PACKAGING_RESULTS@@
+Recorded 27 Dec 2026 on the reference Windows 11 laptop, from `D:\hamzza07x\Deskbuddy`.
+
+### PyInstaller build
+
+```powershell
+python -m pip install -r requirements-dev.txt
+python -m PyInstaller --noconfirm --clean DeskBuddy.spec
+```
+
+- Result: exit code 0, build 100.8 s. `dist\DeskBuddy\DeskBuddy.exe` is **9,585,963 bytes**, SHA-256 `A9AE57119292895A4F581E1AEB578EB525A947E1C91CBEBAE83AE94BC6832540`; the whole `dist\DeskBuddy` folder (onedir + windowed) is **150 MB**.
+- Version resource: ProductName `DeskBuddy`, ProductVersion `1.0.0`, FileVersion `1.0.0`, FileDescription `DeskBuddy - private local AI desktop companion`.
+- Bundled content verified in `dist\DeskBuddy\_internal`: `app\reports\templates\report.html.j2` and `report.txt.j2`, `assets\{deskbuddy.ico,deskbuddy.png,tray.png}`, keyring metadata folders, and in `PYZ.pyz` 64 `app.*` modules plus `keyring.backends.Windows` and `win32ctypes.pywin32.win32cred` (with the other `pywin32`-free `win32ctypes` shims). The bundled `app.main` help string contains the escaped `%%LOCALAPPDATA%%` fix, so the rebuilt EXE carries the CLI fix too.
+- `build\DeskBuddy\warn-DeskBuddy.txt` has 316 lines, all expected optional/platform-conditional imports (for example POSIX-only `pwd`, optional `pywintypes`).
+
+### Inno Setup installer
+
+```powershell
+& 'C:\Users\hamzz\AppData\Local\Programs\Inno Setup 6\ISCC.exe' installer\DeskBuddy.iss
+```
+
+- Inno Setup 6.7.3, compile exit code 0 in 98.125 s.
+- Output: `installer\output\DeskBuddy-Setup-1.0.0.exe`, **46,824,459 bytes**, SHA-256 `3E2F0B4EB676ADD55C52253640AB1D5A80FC02B09D0B9574FD4EC20E7E281E09`; VersionInfo ProductName `DeskBuddy`, ProductVersion/FileVersion `1.0.0.0`, FileDescription `DeskBuddy Setup`.
+- Per-user install (`PrivilegesRequired=lowest`), default folder `%LOCALAPPDATA%\Programs\DeskBuddy`, optional desktop shortcut and optional startup task (both unchecked by default). The uninstaller removes the `DeskBuddy` Run value and asks whether to keep `%LOCALAPPDATA%\DeskBuddy` data.
+
+### Startup registry round-trip (real HKCU)
+
+```powershell
+python scripts\verify_startup.py "D:\hamzza07x\Deskbuddy\dist\DeskBuddy\DeskBuddy.exe"
+```
+
+```text
+value_name: DeskBuddy
+before: None
+enabled command: "D:\hamzza07x\Deskbuddy\dist\DeskBuddy\DeskBuddy.exe" --startup
+is_enabled: True
+registry read-back: '"D:\\hamzza07x\\Deskbuddy\\dist\\DeskBuddy\\DeskBuddy.exe" --startup' type 1
+after cleanup: None
+```
+
+The script wrote the real value under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, read it back as `REG_SZ` (type 1), verified the command, and restored the previous `None`. The value was confirmed absent afterwards.
+
+### Frozen EXE and installer launch on this laptop — blocked by Application Control
+
+Both packaged binaries are **unsigned**. This laptop has Smart App Control / Application Control enforced, and the OS blocked both launches:
+
+```powershell
+Start-Process .\dist\DeskBuddy\DeskBuddy.exe -ArgumentList '--version'
+# Start-Process : This command cannot be run due to the error:
+# An Application Control policy has blocked this file.
+
+Start-Process .\installer\output\DeskBuddy-Setup-1.0.0.exe `
+  -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/DIR="C:\...\db-install"','/TASKS=""'
+# Start-Process : This command cannot be run due to the error:
+# An Application Control policy has blocked this file.
+```
+
+- CodeIntegrity Operational log confirms the blocks on 27 Dec 2026: event 3077 at 10:04:41 (EXE) and 10:05:08 (installer) report that the files did not meet the signing level / code-integrity policy. Policy state observed earlier: `HKLM\SYSTEM\CurrentControlSet\Control\CI\Policy\VerifiedAndReputablePolicyState=1`, `UsermodeCodeIntegrityPolicyEnforcementStatus=2`.
+- After the blocked launch attempts: no `DeskBuddy` process was running, no install folder was created, `%LOCALAPPDATA%\Programs\DeskBuddy` did not exist, and no `HKCU\...\Run\DeskBuddy` value was written.
+- The security policy was deliberately **not** disabled. Signing the EXE and installer with a trusted code-signing certificate, or running from source, is the supported path on such a machine.
+- **Not runtime-verified on this laptop:** the frozen EXE's onboarding window, tray/Pip rendering from `_internal`, the installer wizard, silent install/uninstall, and two frozen instances. **Verified instead:** clean builds, payload/version/template/asset/keyring inspection, the real startup registry command produced for the frozen EXE path, and the complete automated suite run from source.
 
 ## Manual / script checks
 
@@ -93,10 +152,11 @@ python -m pytest tests/test_live_ai.py -q -s -k "status or process_one"
 - **CLI:** `python run_deskbuddy.py --version` prints `DeskBuddy 1.0.0` (exit 0); `python run_deskbuddy.py --help` lists all flags and exits 0. A literal `%LOCALAPPDATA%` in the `--data-dir` help text previously crashed `--help` with `ValueError: unsupported format character`; the percent signs are now escaped for argparse, covered by `test_cli_help_and_version_work_without_starting_qt`, and included in the rebuilt EXE.
 - **Launch assets:** `python scripts/make_launch_carousel.py --out <folder>` renders four 1080 × 1350 slides from the real dashboard screenshots and the Pip asset. The slides, `linkedin.txt` (SEO/AEO post, 2,671 characters, first comment, alt text) and `github.txt` (repo title, About description, topics) are in `C:\Users\hamzz\OneDrive\Desktop\DeskBuddy-Launch`.
 - **Single instance:** exercised at the lock level in `test_core.py` (real Win32 mutex in temp-scoped names) and covered by the `notify_existing_instance` code path; launching two frozen EXE copies could not be exercised on this machine because of the Application Control policy described above.
+- **Automated CI:** `.github/workflows/tests.yml` runs the offline suite on `windows-latest` with Python 3.12 for pushes and pull requests; see the repository's Actions tab for the latest run.
 
 ## What is not covered by the recorded runs
 
 - **Live SMTP delivery to an external provider.** The email service is tested end-to-end against a scripted SMTP double (TLS, auth, preview, approval, duplicate guard, retries, auto-send), but no real Gmail/Outlook/other account was used because that requires the user's credentials and outbound SMTP access.
-- **Frozen EXE runtime, installer execution and uninstall** on the reference laptop, if blocked by Application Control (see packaging results). The PyInstaller build, bundled files and registry startup command were verified structurally.
+- **Frozen EXE runtime, installer execution and uninstall** on the reference laptop: both binaries were blocked from launching by Smart App Control (see [Packaging verification](#packaging-verification)). The PyInstaller build, bundled files, version resources and registry startup command were verified structurally; the full application was verified from source.
 - **Real user-desktop capture over several hours / multi-monitor topologies.** Capture gating, lock-screen skip, exclusions, dedupe and retention are covered with injected desktop/window doubles and synthetic images; the live UI screenshot script opens a real Qt window on the native Windows platform.
 - **Code signing.** The EXE and installer are unsigned.
