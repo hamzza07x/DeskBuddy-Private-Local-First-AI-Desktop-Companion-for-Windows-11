@@ -209,6 +209,16 @@ function Wait-ForInstalledApp {
     Assert-True ([string]$vi.CompanyName -eq 'DeskBuddy') 'installed EXE CompanyName is DeskBuddy'
 }
 
+function Get-DeskBuddyRunValue {
+    # Under Set-StrictMode, accessing a missing registry value property throws.
+    if (-not (Test-Path -LiteralPath $runKeyPath)) { return $null }
+    $item = Get-ItemProperty -LiteralPath $runKeyPath -ErrorAction SilentlyContinue
+    if ($null -eq $item) { return $null }
+    $property = $item.PSObject.Properties['DeskBuddy']
+    if ($null -eq $property) { return $null }
+    return $property.Value
+}
+
 function Wait-ForUninstall {
     param([int]$TimeoutSeconds = 120)
     Wait-Until -TimeoutSeconds $TimeoutSeconds -Description 'uninstall to remove files, shortcuts and registration' -Condition {
@@ -220,10 +230,7 @@ function Wait-ForUninstall {
     Wait-Until -TimeoutSeconds 20 -Description 'install folder cleanup' -Condition {
         -not (Test-Path -LiteralPath $installDir)
     }
-    $runValue = $null
-    if (Test-Path -LiteralPath $runKeyPath) {
-        $runValue = (Get-ItemProperty -LiteralPath $runKeyPath -Name 'DeskBuddy' -ErrorAction SilentlyContinue).DeskBuddy
-    }
+    $runValue = Get-DeskBuddyRunValue
     Assert-True ($null -eq $runValue) 'startup Run value removed on uninstall'
 }
 
@@ -301,10 +308,7 @@ function Assert-InstalledRegistration {
     Assert-True ([string]$reg.InstallDate -match '^\d{8}$') "Installed Apps InstallDate metadata present ($($reg.InstallDate))"
     Assert-True ([string]$reg.URLInfoAbout -like '*github.com*') 'Installed Apps URLInfoAbout metadata present'
 
-    $runValue = $null
-    if (Test-Path -LiteralPath $runKeyPath) {
-        $runValue = (Get-ItemProperty -LiteralPath $runKeyPath -Name 'DeskBuddy' -ErrorAction SilentlyContinue).DeskBuddy
-    }
+    $runValue = Get-DeskBuddyRunValue
     if ($ExpectStartupBeforeLaunch) {
         Assert-True ($runValue -eq ('"' + $installExe + '" --startup')) "startup Run value points to installed EXE ($runValue)"
     }
@@ -445,10 +449,7 @@ try {
         Assert-True ((Get-Content -LiteralPath (Join-Path $dataDir 'reports\upgrade-marker.txt') -Raw).Trim().Length -gt 0) 'original upgrade marker still present after reinstall'
     }
     # Preserved settings had startup_enabled=true, so the reinstall run may legitimately re-register startup.
-    $runAfterReinstall = $null
-    if (Test-Path -LiteralPath $runKeyPath) {
-        $runAfterReinstall = (Get-ItemProperty -LiteralPath $runKeyPath -Name 'DeskBuddy' -ErrorAction SilentlyContinue).DeskBuddy
-    }
+    $runAfterReinstall = Get-DeskBuddyRunValue
     Assert-True (($runAfterReinstall -eq ('"' + $installExe + '" --startup')) -or ($null -eq $runAfterReinstall)) "preserved startup preference handled consistently after reinstall ($runAfterReinstall)"
     Write-Log 'Running final uninstall after reinstall'
     Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' | Out-Null

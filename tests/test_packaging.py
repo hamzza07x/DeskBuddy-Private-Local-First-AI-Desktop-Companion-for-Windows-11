@@ -413,5 +413,9 @@ def test_lifecycle_script_checks_key_behaviours_and_preserves_data():
         "Reinstall without optional tasks",
     ):
         assert marker in text, f"lifecycle verification marker missing: {marker}"
+    # Set-StrictMode throws when a missing Run value is accessed as a property;
+    # the verifier must read it through its null-safe helper.
+    assert "function Get-DeskBuddyRunValue" in text
+    assert ").DeskBuddy" not in text
     # The verifier must never delete the user data directory without reinstalling the app.
     assert "Remove-Item -LiteralPath $path -Recurse -Force" in text

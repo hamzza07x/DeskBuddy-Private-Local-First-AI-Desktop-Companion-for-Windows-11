@@ -35,9 +35,21 @@ python -m pytest -q
 
 The 4 skipped tests are `tests/test_live_ai.py`, which is gated by `DESKBUDDY_LIVE_AI=1`. Collection is 219 tests total (215 offline + 4 live). The 33 new offline tests since v1.0.0 cover `--smoke-test` and missing-stdio CLI handling, first-run config persistence, installer-created startup reconciliation, owned-Ollama process shutdown, and 23 static/structural packaging checks (`tests/test_packaging.py`: version metadata, manifest, PyInstaller spec, Inno Setup safety rules, signing pipeline order, CI workflow, PowerShell syntax).
 
-### Live AI suite (v1.0.1)
+### Live AI suite (recorded 1 Jan 2027, v1.0.1 source)
 
-PENDING_LIVE_V101_RESULT
+```powershell
+$env:DESKBUDDY_LIVE_AI = "1"
+python -m pytest tests/test_live_ai.py -q -s
+# 4 passed in 561.13s (0:09:21)
+```
+
+Observed output (full numbers and method in [BENCHMARKS.md](BENCHMARKS.md)):
+
+- `LIVE_STATUS`: `ollama_installed=true`, `server_available=true`, `model_present=true`, `model_available=true`, `effective_model=qwen3-vl:2b-instruct`, `vision_supported=true`, `fits_ram=true`, `free_ram_mb=4743.0`, `total_ram_gb=15.7`, `download_gb=1.9`, `models_installed=["qwen3-vl:4b-instruct","qwen3-vl:2b-instruct"]`, `checked_at=2027-01-01T13:35:20`.
+- `.LIVE_ANALYSIS` (2B pipeline): `status=analyzed`, `inference_ms=156354.9`, `prompt_tokens=1640`, `eval_tokens=270`, `low_confidence=false`, `raw_model` empty, application `Visual Studio Code`, category `Programming`, classification `productive`, `confidence=0.95`. The stored timestamp was `2027-01-01T09:00:00`, exactly the inserted `captured_at`, and the daily report HTML + TXT was generated.
+- `.LIVE_BENCHMARK qwen3-vl:2b-instruct`: `elapsed_ms=139249.5`, `eval_count=253`, `eval_tokens_per_s=7.88`, `peak_ollama_rss_mb=2847.6`, `valid_json=true`, `format=json-schema`, `num_predict=768`.
+- `.LIVE_BENCHMARK qwen3-vl:4b-instruct`: `elapsed_ms=260948.1`, `eval_count=190`, `eval_tokens_per_s=2.51`, `peak_ollama_rss_mb=4328.1`, `valid_json=true`, `format=json-schema`, `num_predict=768`.
+- Timings on this run were slower than the 26 Dec 2026 baseline (the laptop was busy, including a concurrent local offline test run early in the suite), so they are not directly comparable to the benchmark table. The 26 Dec baseline remains the reference measurement; the v1.0.1 live run confirms functional correctness and schema-valid output with both installed models.
 
 ### Live AI suite (26 Dec 2026 baseline, recorded before the v1.0.1 packaging changes)
 
