@@ -282,6 +282,10 @@ class ModelManager:
         self._cached_status: ModelStatus | None = None
         self._cached_at = 0.0
         self._hardware: HardwareInfo | None = None
+        # Ollama started by DeskBuddy (not a server the user already had running)
+        # is stopped again on clean exit so no background process/model is orphaned.
+        self._owned_server_process: subprocess.Popen[bytes] | None = None
+        self._owned_lock = threading.Lock()
 
     # ------------------------------------------------------------------ discovery/lifecycle
     def hardware(self) -> HardwareInfo:
@@ -326,20 +330,78 @@ class ModelManager:
         env["OLLAMA_HOST"] = f"{host}:{port}"
         env.setdefault("OLLAMA_NO_CLOUD", "1")
         creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0
-        logger.info("Starting local Ollama server via %s", executable)
-        subprocess.Popen(
-            [executable, "serve"], env=env, stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-            creationflags=creationflags, close_fds=True,
-        )
+        with self._owned_lock:
+            existing = self._owned_server_process
+            if existing is None or existing.poll() is not None:
+                logger.info("Starting local Ollama server via %s", executable)
+                process = subprocess.Popen(
+                    [executable, "serve"], env=env, stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                    creationflags=creationflags, close_fds=True,
+                )
+                self._owned_server_process = process
+            else:
+                logger.info("Waiting for the Ollama server started by DeskBuddy")
         client = self.client_for(settings)
-        deadline = time.monotonic() + 12.0
+        deadline = time.monotonic() + 15.0
         while time.monotonic() < deadline:
             if client.is_server_available(timeout=0.8):
                 logger.info("Local Ollama server is ready")
                 return True
             time.sleep(0.4)
+        logger.warning("The Ollama server started by DeskBuddy did not become ready in time; stopping it")
+        self._stop_owned_server_process()
         return False
+
+    def _stop_owned_server_process(self) -> None:
+        """Terminate only an Ollama process tree that DeskBuddy itself started."""
+        with self._owned_lock:
+            process = self._owned_server_process
+            self._owned_server_process = None
+        if process is None:
+            return
+        try:
+            if process.poll() is not None:
+                return
+        except Exception:
+            pass
+        pid = getattr(process, "pid", None)
+        if sys.platform == "win32" and pid:
+            # ``ollama serve`` starts a child llama-server; /T stops the whole tree.
+            try:
+                completed = subprocess.run(
+                    ["taskkill", "/PID", str(pid), "/T", "/F"],
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                    timeout=10,
+                    check=False,
+                )
+                if completed.returncode == 0:
+                    try:
+                        process.wait(timeout=5)
+                    except Exception:
+                        pass
+                    return
+                try:
+                    if process.poll() is not None:
+                        return
+                except Exception:
+                    pass
+                logger.debug("taskkill returned %s for owned Ollama process; falling back to terminate()", completed.returncode)
+            except Exception:
+                logger.debug("taskkill failed for owned Ollama process; falling back to terminate()", exc_info=True)
+        try:
+            process.terminate()
+            process.wait(timeout=5)
+        except Exception:
+            logger.debug("Could not stop owned Ollama process", exc_info=True)
+
+    def shutdown(self) -> None:
+        """Stop any Ollama server/model process started by this ModelManager."""
+        self._stop_owned_server_process()
+        self._cached_status = None
 
     # ------------------------------------------------------------------ status
     def required_load_ram_mb(self, model: str) -> int:

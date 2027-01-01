@@ -102,6 +102,7 @@ exe = EXE(
     entitlements_file=None,
     icon=str(ROOT / "assets" / "deskbuddy.ico"),
     version=str(ROOT / "packaging" / "version_info.txt"),
+    manifest=str(ROOT / "packaging" / "DeskBuddy.manifest"),
 )
 
 coll = COLLECT(

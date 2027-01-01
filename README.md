@@ -1,7 +1,7 @@
 # DeskBuddy
 
 [![tests](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/actions/workflows/tests.yml/badge.svg)](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/actions/workflows/tests.yml)
-[![release](https://img.shields.io/github/v/release/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11)](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/releases/tag/v1.0.0)
+[![release](https://img.shields.io/github/v/release/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11)](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/releases/tag/v1.0.1)
 
 **A private, local-first AI desktop companion for Windows 11.** DeskBuddy captures periodic screenshots *only while you have monitoring enabled*, understands them with a local vision model through [Ollama](https://ollama.com) (no cloud AI, no uploads), groups your activity into sessions, and writes evidence-based daily HTML/TXT reports. Email delivery is optional, manual by default, and only runs automatically after an explicit, revocable approval.
 
@@ -21,7 +21,7 @@ Pip, the desk companion, is an original transparent always-on-top mascot that ne
 - **Evidence, not invented scores.** Reports distinguish *observed facts* (timestamps, apps, categories, descriptions) from *estimated durations* (each observation is credited at most 5 minutes). There is no productivity score, no praise padding and no screenshots or raw contents in reports or emails.
 - **Five-page dark liquid-glass dashboard.** Overview, Activity Timeline, Productivity Insights, Reports and Settings, with vector charts drawn from real data only.
 - **Email on your terms.** SMTP with STARTTLS or SSL, connection test, test email, preview and explicit approval before sending. Auto-send requires a separate confirmation and is revoked automatically if the recipient changes. Duplicate sends are blocked in the database, not only in the UI.
-- **Windows integration.** System tray, per-user startup entry (`HKCU\...\Run`), single-instance guard with activation of the running window, and a windowed PyInstaller build with an Inno Setup installer script.
+- **Windows integration.** System tray, optional per-user startup entry (`HKCU\...\Run`), single-instance guard with activation of the running window, and a standard per-machine Windows x64 installer (Start Menu, Installed Apps registration, optional desktop and startup tasks, safe uninstall that keeps your data) plus a portable ZIP. The app runs with `asInvoker` (no admin rights at runtime) and stores data in `%LOCALAPPDATA%\DeskBuddy`.
 
 ## Screenshots
 
@@ -54,30 +54,34 @@ On first launch an onboarding dialog explains what DeskBuddy does. Nothing is ca
 
 > **Model tags matter.** Use the explicit `-instruct` tags. Unqualified `qwen3-vl:2b` / `qwen3-vl:4b` are *thinking* variants with different behaviour and much longer responses. DeskBuddy defaults to `qwen3-vl:2b-instruct` (the lighter, faster option on CPU) and lists `qwen3-vl:4b-instruct` as an optional larger model for users who accept several minutes of CPU time per analysis.
 
-### Installed build
+### Installed build (v1.0.1)
 
-If you built or received the packaged app, run `dist\DeskBuddy\DeskBuddy.exe` (or install with `installer\output\DeskBuddy-Setup-1.0.0.exe`). Installed copies keep user data in `%LOCALAPPDATA%\DeskBuddy` so updates never touch your settings, database or reports.
-
-Prebuilt **v1.0.0** downloads are attached to the [GitHub release](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/releases/tag/v1.0.0):
+Prebuilt **v1.0.1** downloads are attached to the [GitHub release](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/releases/tag/v1.0.1):
 
 | Asset | Notes |
 | --- | --- |
-| [`DeskBuddy-Setup-1.0.0.exe`](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/releases/download/v1.0.0/DeskBuddy-Setup-1.0.0.exe) | Per-user installer (Inno Setup 6.7.3), 44.7 MB. Unsigned. |
-| [`DeskBuddy-1.0.0-windows-x64-portable.zip`](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/releases/download/v1.0.0/DeskBuddy-1.0.0-windows-x64-portable.zip) | Portable onedir PyInstaller build, 62.8 MB zipped. Unsigned. |
+| `DeskBuddy-Setup-1.0.1.exe` | Recommended. Standard per-machine Windows x64 installer: installs to `C:\Program Files\DeskBuddy`, adds Start Menu shortcuts and Installed Apps registration, and offers optional desktop shortcut and optional per-user startup task. |
+| `DeskBuddy-1.0.1-windows-x64-portable.zip` | Portable onedir PyInstaller build. Extract the whole `DeskBuddy` folder and run `DeskBuddy.exe`. |
+| `SHA256SUMS.txt` | SHA-256 checksums for both packages, generated after the build is signed (or confirmed unsigned). |
+| `build-info.json`, `RELEASE_NOTES.md` | Version, build metadata, artifact validation checks and explicit signature status (`signed` or `unsigned`). |
+| `lifecycle-verification.txt` | CI installed-app lifecycle log: silent install, shortcuts, registry, packaged EXE smoke run, single-instance, upgrade from v1.0.0, uninstall/data preservation, reinstall. |
 
-Both binaries are unsigned: on a PC with Smart App Control or Application Control enforced, Windows may refuse to start them. In that case sign them with a trusted code-signing certificate or run from source. Verify downloads against the SHA-256 values below (also listed in the [release notes](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/releases/tag/v1.0.0) and [docs/TESTING.md](docs/TESTING.md)).
+Verify downloads in PowerShell before running:
 
-| File | SHA-256 |
-| --- | --- |
-| `DeskBuddy-Setup-1.0.0.exe` | `3E2F0B4EB676ADD55C52253640AB1D5A80FC02B09D0B9574FD4EC20E7E281E09` |
-| `DeskBuddy-1.0.0-windows-x64-portable.zip` | `8058F49BD571E5EE84BECFCE5117BF90577821CD7BA49D99DF7DAC0DAA2E92B2` |
+```powershell
+Get-FileHash .\DeskBuddy-Setup-1.0.1.exe -Algorithm SHA256
+Get-Content .\SHA256SUMS.txt
+Get-AuthenticodeSignature .\DeskBuddy-Setup-1.0.1.exe | Format-List Status,StatusMessage,SignerCertificate
+```
 
-Inside the portable zip, `DeskBuddy\DeskBuddy.exe` has SHA-256 `A9AE57119292895A4F581E1AEB578EB525A947E1C91CBEBAE83AE94BC6832540`.
+**v1.0.1 is published unsigned:** no publicly trusted code-signing certificate was available, so the release notes and `build-info.json` explicitly report `NotSigned`. On a PC with Smart App Control or Application Control enforced, Windows can refuse to start unsigned builds (`An Application Control policy has blocked this file`); SmartScreen may also warn. The supported fix is a publicly trusted certificate supplied by the project owner — see [docs/SIGNING.md](docs/SIGNING.md) and [docs/SECURITY.md](docs/SECURITY.md). Never disable Windows security controls to install DeskBuddy; run from source instead if you cannot use a signed build. If signing secrets are configured later, the same pipeline rebuilds and publishes signed artifacts; check the release's `build-info.json` / `RELEASE_NOTES.md` for the actual status.
+
+Installed copies keep user data in `%LOCALAPPDATA%\DeskBuddy` so install, upgrade and uninstall never touch your settings, database, reports or logs. Upgrading from v1.0.0 removes the old per-user `%LOCALAPPDATA%\Programs\DeskBuddy` copy and preserves that data folder. See [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Command line
 
 ```
-python run_deskbuddy.py [--data-dir PATH] [--startup] [--minimized] [--show-dashboard] [--version]
+python run_deskbuddy.py [--data-dir PATH] [--startup] [--minimized] [--show-dashboard] [--smoke-test [SECONDS]] [--version]
 ```
 
 | Flag | Meaning |
@@ -86,7 +90,8 @@ python run_deskbuddy.py [--data-dir PATH] [--startup] [--minimized] [--show-dash
 | `--startup` | Launched by Windows sign-in: start quietly in the tray (Pip still appears, the dashboard stays hidden). |
 | `--minimized` | Start in the tray without opening the dashboard. |
 | `--show-dashboard` | Force the dashboard open on launch. |
-| `--version` | Print `DeskBuddy 1.0.0` and exit. |
+| `--version` | Print `DeskBuddy 1.0.1` and exit. |
+| `--smoke-test [SECONDS]` | Diagnostics: start minimized, initialize the runtime, skip AI/model checks, then exit cleanly after `SECONDS` (default 3) with code 0. Used by the installed-lifecycle verifier. |
 
 Running a second instance does not start a second copy: it signals the first instance to bring its dashboard to the front and exits.
 
@@ -132,7 +137,7 @@ Reports (reports/YYYY/MM/YYYY-MM-DD.html/.txt) → optional SMTP email (preview 
 | Raw screenshots | Kept locally for `retention_days` (default 3), deleted by a verified retention job; can be purged immediately from Settings ("Delete today's captures" / "Delete all captures") or deleted right after analysis (`delete_after_analysis`). |
 | SMTP password | Stored in Windows Credential Manager via `keyring` (`WinVaultKeyring`), service name `DeskBuddy`. Not written to config, database or logs. |
 | Reports and email | Text-only summaries; no screenshot files, no base64 images, no raw model output. HTML output is autoescaped. |
-| Permissions | No administrator rights, no drivers, no keylogging, no hidden monitoring: the mascot pill and dashboard show the current state at all times. |
+| Permissions | The app runs as the signed-in user with `asInvoker` (no admin rights at runtime, no drivers, no keylogging, no hidden monitoring; the mascot pill and dashboard show the current state at all times). Only Setup requests elevation, to install under `Program Files` and write machine-wide shortcuts/registration. |
 
 **Database-at-rest note:** the SQLite database (activity metadata and text analyses) is not encrypted with SQLCipher; it relies on your Windows account's per-user NTFS file permissions. Raw screenshots are plain JPEG/WebP files in your user profile until deleted. See [Limitations](#limitations).
 
@@ -153,12 +158,15 @@ app/
   database/                SQLite schema/migrations and data access
   utils/                   time and text helpers
 assets/                    mascot PNG/ICO, tray icon, 7-state sheet
-scripts/                   make_assets.py, ui_screenshots.py, verify_startup.py, make_launch_carousel.py
+scripts/                   make_assets.py, ui_screenshots.py, verify_startup.py, build_release.py,
+                           validate_artifacts.py, check_version.py, sign_windows.ps1,
+                           verify_installed_lifecycle.ps1, make_launch_carousel.py
 tests/                     pytest suite (offline; live Ollama tests gated by env var)
-docs/                      architecture, configuration, troubleshooting, testing, benchmarks, research
+docs/                      install, security, signing, release, architecture, configuration,
+                           troubleshooting, testing, benchmarks, research
 installer/                 Inno Setup script for the Windows installer
 DeskBuddy.spec             PyInstaller build specification
-packaging/                 Windows version resource used by the EXE
+packaging/                 Windows version resource and application manifest used by the EXE
 requirements.txt           runtime dependencies
 requirements-dev.txt       test/build dependencies
 ```
@@ -190,22 +198,47 @@ See [docs/TESTING.md](docs/TESTING.md) for the full test matrix and [docs/BENCHM
 
 ```powershell
 python -m pip install -r requirements-dev.txt
+python scripts\check_version.py
+python scripts\build_release.py
+# → release\v1.0.1\DeskBuddy-Setup-1.0.1.exe
+# → release\v1.0.1\DeskBuddy-1.0.1-windows-x64-portable.zip
+# → release\v1.0.1\SHA256SUMS.txt, build-info.json, RELEASE_NOTES.md
+```
+
+`scripts\build_release.py` runs PyInstaller (`DeskBuddy.spec`), optionally signs the
+app EXE with Authenticode (SHA-256 + RFC 3161 timestamp) when signing secrets are
+configured, creates the portable ZIP, compiles `installer\DeskBuddy.iss` with Inno
+Setup 6, optionally signs the installer, and validates the real artifacts (version
+metadata, embedded manifest, bundled resources, ZIP integrity, signature state)
+before writing checksums. Without a configured certificate it explicitly labels the
+artifacts **UNSIGNED**.
+
+Alternatively, run the steps manually:
+
+```powershell
 python -m PyInstaller --noconfirm --clean DeskBuddy.spec
 # → dist\DeskBuddy\DeskBuddy.exe
 
-# Optional installer (Inno Setup 6)
 iscc installer\DeskBuddy.iss
-# → installer\output\DeskBuddy-Setup-1.0.0.exe
+# → installer\output\DeskBuddy-Setup-1.0.1.exe
 ```
 
-The build is onedir + windowed. User data goes to `%LOCALAPPDATA%\DeskBuddy`; templates and icons are bundled read-only. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for details.
+The build is onedir + windowed with an embedded manifest (`asInvoker`,
+`PerMonitorV2`, `longPathAware`, Windows 10/11 compatibility, Common Controls 6).
+Installed copies live in `C:\Program Files\DeskBuddy`; user data goes to
+`%LOCALAPPDATA%\DeskBuddy`; templates and icons are bundled read-only. See
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/RELEASE.md](docs/RELEASE.md).
 
 ## Documentation
 
+- [Install guide](docs/INSTALL.md) — download, verify, install, upgrade, uninstall, first run and troubleshooting.
+- [Security & Windows trust](docs/SECURITY.md) — Smart App Control diagnosis, privacy model, verification status.
+- [Code signing](docs/SIGNING.md) — certificate options, costs, pipeline, secrets and remaining limits.
+- [Release process](docs/RELEASE.md) — version declarations, build/sign/validate pipeline, CI/CD and release steps.
 - [Architecture](docs/ARCHITECTURE.md) — components, threads, data flow, database schema, security boundaries.
 - [Configuration](docs/CONFIGURATION.md) — every setting, data paths, environment variables, credentials.
-- [Troubleshooting](docs/TROUBLESHOOTING.md) — Ollama/model issues, captures, reports, email, startup, build problems.
-- [Testing](docs/TESTING.md) — how to run tests, what is covered, live test instructions.
+- [Troubleshooting](docs/TROUBLESHOOTING.md) — Ollama/model issues, captures, reports, email, startup, install and build problems.
+- [Testing](docs/TESTING.md) — how to run tests, what is covered, live test and installed-lifecycle verification.
 - [Benchmarks](docs/BENCHMARKS.md) — measured latency, tokens/s, RAM and JSON validity for Qwen3-VL 2B/4B Instruct on the reference laptop.
 - [Research notes](docs/RESEARCH.md) — sources and design decisions behind model choice, Windows APIs and UI.
 
@@ -218,8 +251,8 @@ The build is onedir + windowed. User data goes to `%LOCALAPPDATA%\DeskBuddy`; te
 - **Sensitive-content detection is best-effort.** Exclusion lists, title checks, secure-desktop detection and pattern scans reduce risk but cannot guarantee that no sensitive pixel is ever captured if you disable defaults or open sensitive content in an allowed window.
 - **Multi-monitor, DPI and mixed-scaling setups** use the active monitor by default (`capture_scope: active_monitor`); `all_monitors` captures the virtual desktop. Unusual display topologies may need testing on your hardware.
 - **Email** delivery depends on your provider's SMTP rules (app passwords, less-secure-app settings, rate limits). DeskBuddy retries temporarily failed deliveries with backoff, but cannot guarantee delivery once a message leaves your SMTP server.
-- **Windows-only integration.** Startup registry, WinVault credentials, named mutex single-instance and native window flags are Windows-specific. The core logic is testable elsewhere, but DeskBuddy targets Windows 11.
-- **No code signing.** The EXE/installer is unsigned, so SmartScreen warns on first launch, and machines with **Smart App Control enforced** may block it outright (`An Application Control policy has blocked this file`). Sign with a trusted certificate or build/run from source on such machines. See [docs/TESTING.md](docs/TESTING.md#packaging-verification) for what was and was not verifiable on the reference laptop.
+- **Windows-only integration.** Startup registry, WinVault credentials, named mutex single-instance, the per-machine installer and native window flags are Windows-specific. The core logic is testable elsewhere, but DeskBuddy targets Windows 11 x64.
+- **Unsigned v1.0.1 artifacts (external signing blocker).** The Authenticode signing pipeline is implemented (SHA-256 + RFC 3161 timestamp + `signtool verify /pa /all`), but no publicly trusted code-signing certificate was available for this release, so the v1.0.1 EXE/installer/portable ZIP are explicitly **unsigned**. SmartScreen can warn on first launch, and machines with **Smart App Control enforced** may block them outright (`An Application Control policy has blocked this file`) — observed on the reference laptop. A self-signed certificate does not fix this. The owner must supply a publicly trusted certificate (OV/EV or Azure Artifact Signing) and rebuild; see [docs/SIGNING.md](docs/SIGNING.md), [docs/SECURITY.md](docs/SECURITY.md) and [docs/TESTING.md](docs/TESTING.md#packaging-verification).
 
 ## License / attribution
 

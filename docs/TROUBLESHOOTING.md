@@ -88,13 +88,25 @@ ollama ps
 - A second launch prints "DeskBuddy is already running — asked the existing window to come to the front." and exits. If the dashboard does not appear, the first instance may be hung; end `DeskBuddy.exe` in Task Manager and relaunch. The named mutex is scoped per data root, so two instances with different `--data-dir` folders can run independently.
 - If startup reports it cannot create the mutex/socket, another process may be blocking local IPC or the user profile is in a bad state; reboot and check logs.
 
+## Install / upgrade / uninstall problems
+
+- **"An Application Control policy has blocked this file."** Windows Smart App Control (or another Application Control policy) is enforced and refuses unsigned/untrusted builds. The published v1.0.1 artifacts are unsigned unless the release notes say otherwise. DeskBuddy does **not** ask you to disable Smart App Control, Defender or any security policy. Options: use a signed build from the project (once the owner supplies a publicly trusted certificate), build and sign it yourself with your trusted certificate (`docs/SIGNING.md`), or run from source. A self-signed certificate does not satisfy Smart App Control.
+- **SmartScreen says "Windows protected your PC".** Unsigned downloads have no reputation; after signing, a new certificate still needs time to build reputation. Verify the file's SHA-256 against `SHA256SUMS.txt` from the release and its signature with `Get-AuthenticodeSignature`. Only use "Run anyway" if you trust the source and the hash matches; otherwise do not run it.
+- **Setup asks for administrator permission.** v1.0.1 is a standard per-machine install under `C:\Program Files\DeskBuddy`; elevation is needed only during Setup. DeskBuddy itself runs with `asInvoker` (no admin rights).
+- **Upgrading from v1.0.0 leaves two copies / old shortcuts.** Close DeskBuddy and run the v1.0.1 installer as the same Windows user who installed v1.0.0. Setup removes the known legacy per-user folder `%LOCALAPPDATA%\Programs\DeskBuddy`, its shortcuts and per-user Installed Apps entry, then installs per-machine. A v1.0.0 copy placed in a custom folder must be uninstalled manually first; data in `%LOCALAPPDATA%\DeskBuddy` is never touched.
+- **Uninstall kept my data — is that a bug?** No. Uninstall removes program files, shortcuts, Installed Apps registration and the startup value that points to the removed copy, but preserves `%LOCALAPPDATA%\DeskBuddy` by design. Delete that folder manually to erase data (and remove the `DeskBuddy` service entry from Windows Credential Manager for the SMTP password).
+- **Startup didn't enable after setup.** The optional startup task is per-user for the account that ran Setup. Users can enable startup in Settings → Companion; DeskBuddy writes `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\DeskBuddy = "<installed exe>" --startup` for the current user.
+- **A packaged EXE prints nothing for `--version` or `--help`.** Windowed PyInstaller builds have no console attached when launched from Explorer; check the window/About or file properties instead. `--smoke-test` writes its result to `%LOCALAPPDATA%\DeskBuddy\logs\deskbuddy.log` and exits with code 0.
+
 ## Build / installer problems
 
-- **PyInstaller build fails** with missing metadata for `jaraco.*` / `keyring`: install `requirements-dev.txt` (keyring + PyInstaller hooks) and rebuild with `python -m PyInstaller --noconfirm --clean DeskBuddy.spec`.
+- **PyInstaller build fails** with missing metadata for `jaraco.*` / `keyring`: install `requirements-dev.txt` (keyring + PyInstaller hooks) and rebuild with `python -m PyInstaller --noconfirm --clean DeskBuddy.spec`, or use `python scripts\build_release.py`.
 - **EXE opens a console window:** you built with a modified spec (`console=True`). The provided spec sets `console=False`.
 - **EXE starts but data appears in an unexpected place:** frozen builds use `%LOCALAPPDATA%\DeskBuddy` unless `--data-dir` or `DESKBUDDY_HOME` is set. From source, data lives in the project folder.
-- **SmartScreen warning:** the build is unsigned. Choose "More info → Run anyway" for your own build, or sign it with your code-signing certificate.
-- **Inno Setup compile fails:** install Inno Setup 6 (`winget install -e --id JRSoftware.InnoSetup`) so `iscc` is on PATH, and build the PyInstaller output first (`dist\DeskBuddy\`), because the installer script packages that folder.
+- **Version mismatch during build:** run `python scripts\check_version.py` (and `--tag v1.0.1` when tagging). `app/__init__.py`, `packaging/version_info.txt`, `packaging/DeskBuddy.manifest` and `installer/DeskBuddy.iss` must agree before building/publishing.
+- **Inno Setup compile fails:** install Inno Setup 6 (`winget install -e --id JRSoftware.InnoSetup` or set `DESKBUDDY_ISCC_PATH`), and build the PyInstaller output first (`dist\DeskBuddy\`), because the installer script packages that folder. `scripts\build_release.py` locates ISCC automatically.
+- **Inno Setup warning about `PrivilegesRequired=admin` and per-user `HKCU` areas:** expected for v1.0.1 — the optional startup task and cleanup intentionally manage the per-user `Run` value while the app installs per-machine.
+- **Signing configured but build fails:** make sure `signtool.exe` (Windows SDK or `SIGNTOOL_PATH`) is available, the certificate has the Code Signing EKU and a private key, and the timestamp URL is reachable. See [SIGNING.md](SIGNING.md). The build never falls back to self-signed certificates or publishes unsigned files as signed.
 
 ## Tests
 

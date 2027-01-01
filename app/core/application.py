@@ -49,7 +49,12 @@ class DeskBuddyApplication:
         self.paths = paths
         self.paths.ensure()
         self.config_manager = ConfigManager(paths.config_path)
+        had_config = self.config_manager.path.exists()
         self.settings: AppSettings = self.config_manager.load()
+        if not had_config:
+            # Persist defaults on the first run so the effective settings
+            # (including monitoring_enabled=false) are explicit and inspectable.
+            self.settings = self.config_manager.save(self.settings)
         self.db = Database(paths.db_path)
         self.events = EventBus()
         self._settings_lock = threading.RLock()
@@ -121,6 +126,14 @@ class DeskBuddyApplication:
         try:
             if self.settings.startup_enabled:
                 self.startup_manager.sync(True)
+            elif self.startup_manager.is_enabled():
+                # The installer's optional autostart task may have registered this
+                # executable before the app preference was saved. Reconcile the two.
+                self.settings = self.config_manager.save(
+                    self.settings.model_copy(update={"startup_enabled": True})
+                )
+                self.db.mirror_settings(self.settings.model_dump(mode="json"))
+                logger.info("Detected installer-created startup entry; saved startup_enabled=true")
         except StartupError:
             logger.warning("Could not sync startup registration at launch", exc_info=True)
         logger.info("DeskBuddy services started (data root: %s)", self.paths.root)
@@ -138,6 +151,12 @@ class DeskBuddyApplication:
             self.screenshot_analyzer.stop(timeout=3.0)
         except Exception:
             logger.exception("Analyzer shutdown error")
+        try:
+            stop_model_server = getattr(self.model_manager, "shutdown", None)
+            if callable(stop_model_server):
+                stop_model_server()
+        except Exception:
+            logger.exception("Local Ollama shutdown error")
         try:
             self.db.close_thread_connection()
         except Exception:

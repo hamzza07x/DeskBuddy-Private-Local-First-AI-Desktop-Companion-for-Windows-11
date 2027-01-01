@@ -1,45 +1,43 @@
-DeskBuddy 1.0.0 — private, local-first AI desktop companion
-============================================================
+DeskBuddy 1.0.1 — private, local-first AI desktop companion for Windows 11
 
-What this installer does
-------------------------
-* Installs DeskBuddy for your Windows user account in:
-      %LOCALAPPDATA%\Programs\DeskBuddy
-  No administrator rights are required.
-* Adds a Start-menu shortcut, an uninstaller and (optionally) a desktop shortcut.
-* Optionally starts DeskBuddy when you sign in (unchecked by default; you can
-  change it later in DeskBuddy Settings or in the installer's task list).
+Before you install
+------------------
+- DeskBuddy installs for all users of this PC into:
+    C:\Program Files\DeskBuddy
+  Windows will ask for administrator permission (UAC).
 
-What DeskBuddy does NOT do on install
--------------------------------------
-* It does NOT start monitoring. Nothing is captured until you finish onboarding
-  and explicitly enable monitoring. Monitoring is off by default.
-* It does NOT send any data to the cloud. Screenshots stay on this PC and are
-  analyzed only by a local Ollama model on 127.0.0.1.
-* It does NOT send email without your approval.
+- Your personal data is kept per Windows user in:
+    %LOCALAPPDATA%\DeskBuddy
+  It is never stored in Program Files, and installing, upgrading or
+  uninstalling DeskBuddy does not delete it.
 
-Requirements
+- Local AI analysis needs Ollama for Windows and a local vision model
+  (qwen3-vl:2b-instruct, about 1.9 GB). Ollama and the model are separate
+  free downloads and are not bundled. DeskBuddy works without AI for capture
+  and reports, and it never downloads a model without your approval.
+
+- The optional "Start DeskBuddy quietly when I sign in" task only starts the
+  app in the tray; screenshot monitoring stays off until you enable it.
+
+- Optional desktop shortcut: unchecked by default.
+
+- Windows security: if this build is unsigned, Smart App Control or
+  Application Control enforced on your PC can block it. DeskBuddy never asks
+  you to disable Windows security. A publicly trusted Authenticode signature
+  is required for those PCs — see docs\SIGNING.md and docs\INSTALL.md.
+
+Upgrading from DeskBuddy 1.0.0
+-----------------------------
+If DeskBuddy 1.0.0 (per-user, in %LOCALAPPDATA%\Programs\DeskBuddy) is found,
+Setup moves you to the standard Program Files installation, removes the old
+per-user program files and registration, and keeps your settings, database,
+reports and screenshots in %LOCALAPPDATA%\DeskBuddy.
+
+Uninstalling
 ------------
-* Windows 11 (64-bit).
-* Ollama for Windows for local AI analysis (https://ollama.com/download/windows)
-  with a vision model such as qwen3-vl:2b-instruct (about 1.9 GB):
-      ollama pull qwen3-vl:2b-instruct
-  DeskBuddy runs without Ollama in capture-only mode, but reports will note that
-  no AI analysis was available.
-
-Your data
----------
-Settings, database, reports, logs and (until retention deletes them) raw
-screenshots are stored in:
-      %LOCALAPPDATA%\DeskBuddy
-Uninstalling keeps this folder unless you explicitly choose to delete it in
-the uninstaller. SMTP passwords are stored in Windows Credential Manager
-(service name "DeskBuddy"), never in config files.
-
-SmartScreen note
-----------------
-This build is not code-signed, so Windows SmartScreen may show a warning the
-first time you run the installer or DeskBuddy.exe. On systems with Smart App
-Control enforced, unsigned executables may be blocked by Windows policy.
-
-Click Next to continue.
+Use Windows Settings > Apps > Installed apps > DeskBuddy > Uninstall, or the
+Uninstall DeskBuddy shortcut in the Start Menu folder. Binaries, shortcuts
+and startup entry are removed. Your data folder is preserved; delete
+%LOCALAPPDATA%\DeskBuddy manually if you also want to erase settings,
+database, reports and remaining screenshots. Ollama models live in
+%USERPROFILE%\.ollama and are managed separately by Ollama.

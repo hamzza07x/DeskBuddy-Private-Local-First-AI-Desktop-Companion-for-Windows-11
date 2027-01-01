@@ -3,6 +3,7 @@ name: tests
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
@@ -33,5 +34,219 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements-dev.txt
 
+      - name: Verify version metadata
+        shell: powershell
+        run: python scripts/check_version.py
+
       - name: Run offline test suite
         run: python -m pytest -q
+
+  build-package:
+    name: Build, validate and package release artifacts
+    needs: offline-tests
+    runs-on: windows-latest
+    timeout-minutes: 50
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      signing_status: ${{ steps.release.outputs.signing_status }}
+      release_dir: ${{ steps.release.outputs.release_dir }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+
+      - name: Verify version metadata and release tag
+        shell: powershell
+        run: |
+          python scripts/check_version.py
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            python scripts/check_version.py --tag $env:GITHUB_REF_NAME
+          }
+
+      - name: Ensure Inno Setup 6 is available
+        shell: powershell
+        run: |
+          $candidates = @(
+            (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),
+            (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe'),
+            (Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe')
+          )
+          $found = $candidates | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+          if (-not $found) {
+            Write-Host 'Inno Setup 6 not found; installing with Chocolatey.'
+            choco install innosetup --no-progress -y
+            if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 3010) { throw "Chocolatey Inno Setup install failed (exit $LASTEXITCODE)" }
+            $found = $candidates | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+            if (-not $found) { throw 'Inno Setup 6 is still not available after Chocolatey install.' }
+            Write-Host "Inno Setup installed: $found"
+          }
+          else {
+            Write-Host "Inno Setup found: $found"
+          }
+
+      - name: Build, sign when secrets are configured, validate and checksum
+        id: release
+        shell: powershell
+        env:
+          DESKBUDDY_SIGNING_PFX_BASE64: ${{ secrets.DESKBUDDY_SIGNING_PFX_BASE64 }}
+          DESKBUDDY_SIGNING_PFX_PASSWORD: ${{ secrets.DESKBUDDY_SIGNING_PFX_PASSWORD }}
+          DESKBUDDY_SIGNING_CERT_THUMBPRINT: ${{ secrets.DESKBUDDY_SIGNING_CERT_THUMBPRINT }}
+          DESKBUDDY_TIMESTAMP_URL: ${{ vars.DESKBUDDY_TIMESTAMP_URL }}
+        run: python scripts/build_release.py
+
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: deskbuddy-release-${{ steps.release.outputs.version }}
+          path: ${{ steps.release.outputs.release_dir }}/
+          if-no-files-found: error
+          retention-days: 14
+
+  verify-installed:
+    name: Installed-app lifecycle test on clean Windows runner
+    needs: build-package
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Download built release artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: deskbuddy-release-${{ needs.build-package.outputs.version }}
+          path: release/v${{ needs.build-package.outputs.version }}
+
+      - name: Download published v1.0.0 installer for upgrade test
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory -Path legacy -Force | Out-Null
+          gh release download v1.0.0 --repo "$env:GITHUB_REPOSITORY" --pattern "DeskBuddy-Setup-1.0.0.exe" --dir legacy
+          if ($LASTEXITCODE -ne 0) { throw "Could not download DeskBuddy v1.0.0 installer (exit $LASTEXITCODE)" }
+          $legacy = Join-Path (Resolve-Path legacy).Path 'DeskBuddy-Setup-1.0.0.exe'
+          if (-not (Test-Path -LiteralPath $legacy)) { throw 'v1.0.0 installer missing after download' }
+          $hash = (Get-FileHash -LiteralPath $legacy -Algorithm SHA256).Hash
+          Write-Host "v1.0.0 installer SHA-256: $hash"
+          if ($hash -ne '3E2F0B4EB676ADD55C52253640AB1D5A80FC02B09D0B9574FD4EC20E7E281E09') {
+            throw "Unexpected v1.0.0 installer SHA-256: $hash"
+          }
+
+      - name: Run installed lifecycle verification
+        shell: powershell
+        env:
+          VERSION: ${{ needs.build-package.outputs.version }}
+        run: |
+          $releaseDir = "release/v$env:VERSION"
+          $installer = Join-Path $releaseDir "DeskBuddy-Setup-$env:VERSION.exe"
+          $legacy = (Resolve-Path 'legacy\DeskBuddy-Setup-1.0.0.exe').Path
+          & .\scripts\verify_installed_lifecycle.ps1 -InstallerPath $installer -ReleaseDir $releaseDir -LegacyInstallerPath $legacy
+          if ($LASTEXITCODE -ne 0) { throw "Installed lifecycle verification failed (exit $LASTEXITCODE)" }
+
+      - name: Upload lifecycle verification report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: deskbuddy-lifecycle-${{ needs.build-package.outputs.version }}
+          path: release/v${{ needs.build-package.outputs.version }}/lifecycle-verification.txt
+          if-no-files-found: warn
+          retention-days: 14
+
+  publish-release:
+    name: Publish verified GitHub release for tag
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build-package, verify-installed]
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Download built release artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: deskbuddy-release-${{ needs.build-package.outputs.version }}
+          path: release/v${{ needs.build-package.outputs.version }}
+
+      - name: Download lifecycle verification artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: deskbuddy-lifecycle-${{ needs.build-package.outputs.version }}
+          path: lifecycle
+
+      - name: Assemble verified release assets
+        shell: powershell
+        env:
+          VERSION: ${{ needs.build-package.outputs.version }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          python scripts/check_version.py --tag $env:TAG
+          if ($LASTEXITCODE -ne 0) { throw 'Version/tag check failed' }
+          $releaseDir = "release/v$env:VERSION"
+          $report = Join-Path 'lifecycle' 'lifecycle-verification.txt'
+          if (-not (Test-Path -LiteralPath $report)) { throw 'lifecycle-verification.txt artifact is missing' }
+          if (-not ((Get-Content -LiteralPath $report -Raw) -match 'ALL INSTALLED LIFECYCLE CHECKS PASSED')) {
+            throw 'Lifecycle report does not record a passing run'
+          }
+          Copy-Item -LiteralPath $report -Destination (Join-Path $releaseDir 'lifecycle-verification.txt') -Force
+          $runUrl = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+          $notes = "`n## CI installed lifecycle verification`n`n**PASSED** on the clean GitHub-hosted Windows runner ([workflow run]($runUrl)). See ``lifecycle-verification.txt`` for the step-by-step log: silent install, Start Menu/Desktop shortcuts, Installed Apps registration, packaged EXE smoke run, single-instance hand-off, upgrade from published v1.0.0 with data preserved, uninstall cleanup with data preserved, and reinstall.`n"
+          Add-Content -LiteralPath (Join-Path $releaseDir 'RELEASE_NOTES.md') -Value $notes -Encoding UTF8
+
+      - name: Create or update GitHub release
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build-package.outputs.version }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          $releaseDir = "release/v$env:VERSION"
+          $assets = @(
+            (Join-Path $releaseDir "DeskBuddy-Setup-$env:VERSION.exe"),
+            (Join-Path $releaseDir "DeskBuddy-$env:VERSION-windows-x64-portable.zip"),
+            (Join-Path $releaseDir 'SHA256SUMS.txt'),
+            (Join-Path $releaseDir 'build-info.json'),
+            (Join-Path $releaseDir 'RELEASE_NOTES.md'),
+            (Join-Path $releaseDir 'lifecycle-verification.txt')
+          )
+          foreach ($asset in $assets) {
+            if (-not (Test-Path -LiteralPath $asset)) { throw "Missing release asset: $asset" }
+          }
+          $notesFile = Join-Path $releaseDir 'RELEASE_NOTES.md'
+          gh release view $env:TAG --repo "$env:GITHUB_REPOSITORY" *> $null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Release $env:TAG already exists; updating notes and assets."
+            gh release edit $env:TAG --repo "$env:GITHUB_REPOSITORY" --title "DeskBuddy $env:VERSION" --notes-file $notesFile
+            if ($LASTEXITCODE -ne 0) { throw 'gh release edit failed' }
+            gh release upload $env:TAG @assets --clobber --repo "$env:GITHUB_REPOSITORY"
+            if ($LASTEXITCODE -ne 0) { throw 'gh release upload failed' }
+          }
+          else {
+            Write-Host "Creating release $env:TAG."
+            gh release create $env:TAG @assets --verify-tag --repo "$env:GITHUB_REPOSITORY" --title "DeskBuddy $env:VERSION" --notes-file $notesFile
+            if ($LASTEXITCODE -ne 0) { throw 'gh release create failed' }
+          }
+          gh release view $env:TAG --repo "$env:GITHUB_REPOSITORY" --json name,tagName,url,assets
+          if ($LASTEXITCODE -ne 0) { throw 'gh release view failed after publish' }

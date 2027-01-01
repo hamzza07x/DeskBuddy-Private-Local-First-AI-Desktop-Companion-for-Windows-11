@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+import os
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -370,3 +373,140 @@ def test_cli_help_and_version_work_without_starting_qt(capsys):
     assert excinfo.value.code == 0
     assert main(["--version"]) == 0
     assert f"DeskBuddy {__version__}" in capsys.readouterr().out
+
+
+def test_cli_tolerates_missing_stdio_in_windowed_build(monkeypatch):
+    """Windowed PyInstaller builds can have sys.stdout/sys.stderr set to None."""
+    import app.main as main_module
+
+    monkeypatch.setattr(main_module, "_ensure_console_streams", lambda: None)
+    monkeypatch.setattr(sys, "stdout", None)
+    monkeypatch.setattr(sys, "stderr", None)
+
+    assert main_module.main(["--version"]) == 0
+    with pytest.raises(SystemExit) as help_exit:
+        main_module.build_parser().parse_args(["--help"])
+    assert help_exit.value.code == 0
+    with pytest.raises(SystemExit) as bad_exit:
+        main_module.build_parser().parse_args(["--definitely-not-an-option"])
+    assert bad_exit.value.code == 2
+
+
+def test_smoke_test_flag_is_documented_and_parsed():
+    from app.main import build_parser
+
+    parser = build_parser()
+    assert "--smoke-test" in parser.format_help()
+    args = parser.parse_args(["--smoke-test"])
+    assert args.smoke_test == 3.0
+    assert parser.parse_args(["--smoke-test", "15"]).smoke_test == 15.0
+    assert parser.parse_args(["--smoke-test", "15", "--minimized"]).smoke_test == 15.0
+    assert parser.parse_args([]).smoke_test is None
+
+
+def test_cli_smoke_test_initializes_runtime_and_exits_cleanly(tmp_path: Path):
+    """Run the real entry point briefly using the offscreen Qt platform."""
+    root = Path(__file__).resolve().parents[1]
+    home = tmp_path / "smoke-home"
+    env = os.environ.copy()
+    env["QT_QPA_PLATFORM"] = "offscreen"
+    env["DESKBUDDY_HOME"] = str(home)
+    completed = subprocess.run(
+        [
+            sys.executable,
+            str(root / "run_deskbuddy.py"),
+            "--smoke-test",
+            "--minimized",
+            "--data-dir",
+            str(home),
+        ],
+        cwd=str(root),
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=90,
+    )
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    log_path = home / "logs" / "deskbuddy.log"
+    assert log_path.is_file()
+    log_text = log_path.read_text(encoding="utf-8")
+    assert "Smoke-test mode: automatic exit scheduled" in log_text
+    assert "Smoke-test complete (exit code 0)" in log_text
+    config = json.loads((home / "data" / "config.json").read_text(encoding="utf-8"))
+    assert config["monitoring_enabled"] is False
+
+
+def test_application_reconciles_installer_created_startup_entry(paths: RuntimePaths):
+    from app.core.application import DeskBuddyApplication
+    from app.core.configuration import ConfigManager
+    from app.core.credentials import MemoryCredentialStore
+    from tests.conftest import FakeModelManager
+
+    class FakeStartupManager:
+        def __init__(self, enabled: bool):
+            self.enabled = enabled
+            self.sync_calls: list[bool] = []
+
+        def is_enabled(self) -> bool:
+            return self.enabled
+
+        def sync(self, enabled: bool) -> bool:
+            self.sync_calls.append(enabled)
+            self.enabled = enabled
+            return enabled
+
+    startup = FakeStartupManager(enabled=True)
+    application = DeskBuddyApplication(
+        paths,
+        startup_manager=startup,
+        start_services=False,
+        model_manager=FakeModelManager(),
+        credentials=MemoryCredentialStore(),
+    )
+    try:
+        assert application.current_settings().startup_enabled is False
+        application.start_services()
+        assert application.current_settings().startup_enabled is True
+        assert startup.sync_calls == []
+        saved = ConfigManager(paths.config_path).load()
+        assert saved.startup_enabled is True
+    finally:
+        application.shutdown()
+
+
+def test_application_syncs_saved_startup_preference_on_launch(paths: RuntimePaths):
+    from app.core.application import DeskBuddyApplication
+    from app.core.configuration import AppSettings, ConfigManager
+    from app.core.credentials import MemoryCredentialStore
+    from tests.conftest import FakeModelManager
+
+    class FakeStartupManager:
+        def __init__(self):
+            self.enabled = False
+            self.sync_calls: list[bool] = []
+
+        def is_enabled(self) -> bool:
+            return self.enabled
+
+        def sync(self, enabled: bool) -> bool:
+            self.sync_calls.append(enabled)
+            self.enabled = enabled
+            return enabled
+
+    startup = FakeStartupManager()
+    ConfigManager(paths.config_path).save(AppSettings(startup_enabled=True))
+    application = DeskBuddyApplication(
+        paths,
+        startup_manager=startup,
+        start_services=False,
+        model_manager=FakeModelManager(),
+        credentials=MemoryCredentialStore(),
+    )
+    try:
+        application.start_services()
+        assert startup.sync_calls == [True]
+        assert startup.enabled is True
+    finally:
+        application.shutdown()

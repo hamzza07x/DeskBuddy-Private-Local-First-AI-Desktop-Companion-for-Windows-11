@@ -25,6 +25,15 @@ build/
 dist/
 *.spec.bak
 installer/output/
+/release/
+
+# Code-signing material must never be committed (use CI secrets / external store)
+*.pfx
+*.p12
+*.pem
+*.key
+*.snk
+*.pvk
 
 # IDE / OS
 .vscode/

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 import threading
 import time
 from datetime import datetime, timedelta
@@ -389,6 +390,176 @@ def test_model_status_rejects_non_vision_model():
     assert status.model_available is False
     assert status.vision_supported is False
     assert "vision" in status.message.lower()
+
+
+class _FakeOwnedProcess:
+    def __init__(self, pid: int = 43210):
+        self.pid = pid
+        self.terminated = False
+        self.waited = False
+
+    def poll(self):
+        return None
+
+    def terminate(self):
+        self.terminated = True
+
+    def wait(self, timeout=None):
+        self.waited = True
+        return 0
+
+
+def test_owned_ollama_process_is_stopped_on_shutdown(monkeypatch):
+    import app.ai.model_manager as model_manager_module
+
+    events: list[tuple[Any, ...]] = []
+    process = _FakeOwnedProcess()
+
+    def fake_popen(args, **kwargs):
+        events.append(("popen", list(args)))
+        return process
+
+    def fake_run(args, **kwargs):
+        events.append(("run", list(args), kwargs.get("timeout")))
+
+        class Completed:
+            returncode = 0
+
+        return Completed()
+
+    monkeypatch.setattr(model_manager_module.subprocess, "Popen", fake_popen)
+    monkeypatch.setattr(model_manager_module.subprocess, "run", fake_run)
+
+    manager = ModelManager(
+        client=_StatusClient(server=True),
+        executable_finder=lambda: "C:/fake/ollama.exe",
+    )
+    assert manager.start_server(AppSettings()) is True
+    assert manager._owned_server_process is process
+    assert events[0] == ("popen", ["C:/fake/ollama.exe", "serve"])
+
+    manager.shutdown()
+    assert manager._owned_server_process is None
+    if sys.platform == "win32":
+        assert ("run", ["taskkill", "/PID", "43210", "/T", "/F"], 10) in events
+        assert process.waited is True
+    else:
+        assert process.terminated is True
+
+
+def test_already_running_ollama_server_is_not_tracked_or_stopped(monkeypatch):
+    import app.ai.model_manager as model_manager_module
+
+    events: list[tuple[Any, ...]] = []
+
+    def fail_popen(*args, **kwargs):  # pragma: no cover - assertion helper
+        events.append(("popen", args))
+        raise AssertionError("DeskBuddy must not start a second Ollama server")
+
+    monkeypatch.setattr(model_manager_module.subprocess, "Popen", fail_popen)
+
+    manager = ModelManager(
+        client=_StatusClient(server=True),
+        executable_finder=lambda: "C:/fake/ollama.exe",
+    )
+    status = manager.refresh_status(AppSettings(), auto_start_server=True)
+    assert status.server_available is True
+    assert manager._owned_server_process is None
+    manager.shutdown()
+    assert events == []
+
+
+def test_failed_owned_ollama_start_is_stopped_again(monkeypatch):
+    import app.ai.model_manager as model_manager_module
+
+    events: list[tuple[Any, ...]] = []
+    process = _FakeOwnedProcess(pid=5555)
+
+    def fake_popen(args, **kwargs):
+        events.append(("popen", list(args)))
+        return process
+
+    def fake_run(args, **kwargs):
+        events.append(("run", list(args), kwargs.get("timeout")))
+
+        class Completed:
+            returncode = 0
+
+        return Completed()
+
+    clock = {"now": 0.0}
+
+    def fake_monotonic():
+        return clock["now"]
+
+    def fake_sleep(delay):
+        clock["now"] += 20.0
+
+    monkeypatch.setattr(model_manager_module.subprocess, "Popen", fake_popen)
+    monkeypatch.setattr(model_manager_module.subprocess, "run", fake_run)
+    monkeypatch.setattr(model_manager_module.time, "monotonic", fake_monotonic)
+    monkeypatch.setattr(model_manager_module.time, "sleep", fake_sleep)
+
+    manager = ModelManager(
+        client=_StatusClient(server=False),
+        executable_finder=lambda: "C:/fake/ollama.exe",
+    )
+    assert manager.start_server(AppSettings()) is False
+    assert manager._owned_server_process is None
+    assert ("popen", ["C:/fake/ollama.exe", "serve"]) in events
+    if sys.platform == "win32":
+        assert ("run", ["taskkill", "/PID", "5555", "/T", "/F"], 10) in events
+    else:
+        assert process.terminated is True
+
+
+def test_owned_ollama_stop_falls_back_to_terminate_when_taskkill_fails(monkeypatch):
+    import app.ai.model_manager as model_manager_module
+
+    process = _FakeOwnedProcess(pid=7777)
+
+    def fake_run(args, **kwargs):
+        class Completed:
+            returncode = 1
+
+        return Completed()
+
+    monkeypatch.setattr(model_manager_module.subprocess, "run", fake_run)
+
+    manager = ModelManager(
+        client=_StatusClient(server=True),
+        executable_finder=lambda: "C:/fake/ollama.exe",
+    )
+    manager._owned_server_process = process
+    manager.shutdown()
+    assert manager._owned_server_process is None
+    assert process.terminated is True
+    assert process.waited is True
+
+
+def test_owned_ollama_stop_ignores_already_exited_process(monkeypatch):
+    import app.ai.model_manager as model_manager_module
+
+    events: list[tuple[Any, ...]] = []
+
+    class ExitedProcess(_FakeOwnedProcess):
+        def poll(self):
+            return 0
+
+    def fail_run(*args, **kwargs):  # pragma: no cover - assertion helper
+        events.append(("run", args))
+        raise AssertionError("An exited process must not be killed again")
+
+    monkeypatch.setattr(model_manager_module.subprocess, "run", fail_run)
+
+    manager = ModelManager(
+        client=_StatusClient(server=True),
+        executable_finder=lambda: "C:/fake/ollama.exe",
+    )
+    manager._owned_server_process = ExitedProcess(pid=8888)
+    manager.shutdown()
+    assert manager._owned_server_process is None
+    assert events == []
 
 
 def test_pull_model_requires_explicit_approval():

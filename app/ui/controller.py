@@ -35,13 +35,15 @@ class DeskBuddyController(QObject):
         show_dashboard: bool = True,
         minimized: bool = False,
         startup: bool = False,
+        smoke_test: bool = False,
         parent: QObject | None = None,
     ):
         super().__init__(parent)
         self.app = app_service
         self.qt_app = qt_app
         self._show_dashboard_on_boot = bool(show_dashboard)
-        self._start_minimized = bool(minimized or startup)
+        self._start_minimized = bool(minimized or startup or smoke_test)
+        self._smoke_test = bool(smoke_test)
         self._exiting = False
         self._onboarding_open = False
         self._busy_generating = False
@@ -110,7 +112,8 @@ class DeskBuddyController(QObject):
             self.window.overview_page.refresh()
         except Exception:
             logger.exception("Initial overview refresh failed")
-        self.window._check_model_async(True)
+        if not self._smoke_test:
+            self.window._check_model_async(True)
         self._tick_timer.start()
         self._model_timer.start()
         self._boot_timer.start()

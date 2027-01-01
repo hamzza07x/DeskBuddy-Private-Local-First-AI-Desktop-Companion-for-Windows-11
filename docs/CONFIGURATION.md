@@ -8,7 +8,7 @@ DeskBuddy stores settings in `config.json` inside its **data root**:
 | Frozen/installed (`DeskBuddy.exe`) | `%LOCALAPPDATA%\DeskBuddy\` |
 | Override | `--data-dir PATH` or environment variable `DESKBUDDY_HOME` |
 
-`config.json` lives at `<data-root>\data\config.json` in every mode. It is written atomically (temp file + fsync + replace) and validated with Pydantic on load and save. A corrupt file is renamed to `config.json.corrupt-<timestamp>` and defaults are used.
+`config.json` lives at `<data-root>\data\config.json` in every mode. It is created with validated defaults on first run (including `monitoring_enabled: false`), then written atomically (temp file + fsync + replace) and validated with Pydantic on load and save. A corrupt file is renamed to `config.json.corrupt-<timestamp>` and defaults are used.
 
 Most users should change settings in the dashboard (**Settings → sections → Save changes**). Editing the JSON directly is supported as long as values satisfy the validation rules below; restart DeskBuddy to apply external edits.
 
@@ -183,7 +183,7 @@ Ollama's own environment variables (for example `OLLAMA_HOST`) are respected by 
   logs/deskbuddy.log (rotating)
 ```
 
-For installed builds `<data-root>` is `%LOCALAPPDATA%\DeskBuddy`. The Windows startup entry is `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\DeskBuddy` = `"<path to DeskBuddy.exe>" --startup` (or the pythonw command from a source checkout).
+For installed builds `<data-root>` is `%LOCALAPPDATA%\DeskBuddy`. The Windows startup entry is `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\DeskBuddy` = `"<path to DeskBuddy.exe>" --startup` (or the pythonw command from a source checkout). If the v1.0.1 installer created that entry pointing at the installed EXE, the next launch reconciles it into settings (`startup_enabled: true`); the uninstaller removes the value only when it still points at the uninstalling copy, and never touches `<data-root>`.
 
 ## Deleting your data
 
