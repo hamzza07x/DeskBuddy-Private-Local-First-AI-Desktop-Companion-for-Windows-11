@@ -2,7 +2,7 @@
 
 Usage:
     python scripts/check_version.py
-    python scripts/check_version.py --tag v1.0.1
+    python scripts/check_version.py --tag v1.0.2
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from release_common import version_metadata  # noqa: E402
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--tag", default=None, help="Release tag to compare, e.g. v1.0.1")
+    parser.add_argument("--tag", default=None, help="Release tag to compare, e.g. v1.0.2")
     args = parser.parse_args(argv)
     try:
         values = version_metadata()

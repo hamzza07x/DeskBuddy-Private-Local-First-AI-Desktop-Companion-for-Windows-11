@@ -292,34 +292,20 @@ def render_release_notes(info: dict[str, Any]) -> str:
     lines.append("")
     lines.append("The same hashes are in `SHA256SUMS.txt`; detailed build and signature verification data is in `build-info.json`.")
     lines.append("")
-    lines.append("## What changed in 1.0.1")
+    lines.append("## What changed in 1.0.2")
     lines.append("")
     lines.append(
-        "- Installer now performs a standard per-machine Windows x64 install in `C:\\Program Files\\DeskBuddy`, "
-        "registers in Installed Apps, creates the Start Menu shortcut, optional desktop shortcut and optional per-user startup entry."
+        "- Fixed **Set up monitoring** / **Open setup** doing nothing: the onboarding dialog crashed on a widget API "
+        "error before it could open."
     )
     lines.append(
-        "- Upgrading from 1.0.0 cleanly removes the old per-user `%LOCALAPPDATA%\\Programs\\DeskBuddy` install and "
-        "keeps user data in `%LOCALAPPDATA%\\DeskBuddy`."
+        "- Fixed Overview refresh crashes after onboarding: the empty-activity state is no longer deleted on the "
+        "next refresh, and timezone-aware scheduler next-capture times are normalised to DeskBuddy's local naive clock."
     )
     lines.append(
-        "- Uninstaller removes binaries, shortcuts and registration, removes startup only when it points to the "
-        "uninstalling copy, and never deletes personal data automatically."
-    )
-    lines.append(
-        "- Custom Windows manifest (asInvoker, PerMonitorV2 DPI awareness, longPathAware, Windows 10/11 compatibility, Common Controls 6) and updated version/publisher metadata for 1.0.1."
-    )
-    lines.append(
-        "- Windowed frozen EXE no longer crashes when Windows gives it no `stdout`/`stderr` for CLI flags; added a "
-        "`--smoke-test` diagnostics mode for automated packaged-app checks."
-    )
-    lines.append(
-        "- Ollama servers started by DeskBuddy are now tracked and stopped with their process tree on clean exit; "
-        "a server the user started is left running. Installer/detected startup settings are reconciled on launch."
-    )
-    lines.append(
-        "- Added Authenticode signing pipeline (SHA-256 + RFC 3161 timestamp, verify `/pa /all`), release build/validation "
-        "scripts, expanded GitHub Actions pipeline and installed-lifecycle verification script."
+        "- Includes all 1.0.1 packaging and Windows integration changes: per-machine install in `C:\\Program Files\\DeskBuddy`, "
+        "Installed Apps registration, Start Menu/optional desktop shortcut, optional per-user startup entry, upgrade from "
+        "1.0.0, data-preserving uninstall, custom manifest and windowed EXE CLI fixes, and the unsigned/signed release pipeline."
     )
     lines.append("")
     lines.append("## Verification summary")
@@ -334,7 +320,7 @@ def render_release_notes(info: dict[str, Any]) -> str:
     lines.append("## Install")
     lines.append("")
     lines.append("1. Verify the SHA-256 against `SHA256SUMS.txt`.")
-    lines.append("2. Run `DeskBuddy-Setup-1.0.1.exe` (administrator permission is requested for `Program Files`).")
+    lines.append(f"2. Run `DeskBuddy-Setup-{version}.exe` (administrator permission is requested for `Program Files`).")
     lines.append("3. Choose optional desktop shortcut and startup task; finish and launch DeskBuddy.")
     lines.append("4. First run captures nothing until you complete onboarding and enable monitoring. Local AI requires separately installed Ollama and an explicitly approved model download.")
     lines.append("5. Uninstall via Windows Settings → Apps → Installed apps; personal data in `%LOCALAPPDATA%\\DeskBuddy` is preserved by design.")

@@ -3,7 +3,7 @@
   <assemblyIdentity
       type="win32"
       name="DeskBuddy.Desktop"
-      version="1.0.1.0"
+      version="1.0.2.0"
       processorArchitecture="amd64"/>
   <description>DeskBuddy - private local-first AI desktop companion</description>
   <dependency>

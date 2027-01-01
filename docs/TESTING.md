@@ -1,6 +1,22 @@
 # Testing & Verification
 
-This page records how DeskBuddy is tested, the exact commands, and what was actually observed. v1.0.1 results were recorded on 1 January 2027 on the reference Windows 11 laptop and on the clean GitHub-hosted Windows runner. Numeric AI benchmark results live in [BENCHMARKS.md](BENCHMARKS.md).
+This page records how DeskBuddy is tested, the exact commands, and what was actually observed. v1.0.1/v1.0.2 results were recorded on 1 January 2027 on the reference Windows 11 laptop and on the clean GitHub-hosted Windows runner. Numeric AI benchmark results live in [BENCHMARKS.md](BENCHMARKS.md).
+
+## v1.0.2 regression fixes (1 January 2027)
+
+v1.0.2 fixes the v1.0.1 onboarding and Overview crashes reported while testing the installed app:
+
+- `OnboardingDialog` called `addWidget` on `GlassCard` instead of its `vbox`, raising `AttributeError` inside the exception-swallowing `show_onboarding()` path so **Set up monitoring** / **Open setup** appeared to do nothing. Fixed in commit `5ba49e5`.
+- Overview inserted its empty-activity widget into the same layout that refresh deletes, causing `RuntimeError: libshiboken: Internal C++ object (EmptyState) already deleted` on later refreshes. Fixed in commit `5ba49e5`.
+- Overview subtracted the timezone-aware APScheduler `next_run_time` from the local naive UI clock, causing `TypeError: can't subtract offset-naive and offset-aware datetimes` as soon as monitoring became active. Fixed in commit `92c7573`.
+
+Regression tests added in `tests/test_ui.py`:
+
+- clicking **Set up monitoring** constructs the real `OnboardingDialog` and completes onboarding with monitoring enabled;
+- repeated Overview refresh with empty activity survives deferred deletes and keeps the empty state visible;
+- active Overview refresh accepts a timezone-aware next-capture time and reports the countdown.
+
+Local verification (source, reference Windows 11 laptop): `python -m pytest tests/test_ui.py -q` -> `13 passed`; `python -m pytest -q` -> `218 passed, 4 skipped`; `python scripts\check_version.py` -> `VERSION CHECK PASSED: 1.0.2`; `python run_deskbuddy.py --version` -> `DeskBuddy 1.0.2`. A native Qt source launch with `--data-dir %LOCALAPPDATA%\DeskBuddy` displayed the `Welcome to DeskBuddy` dialog, and enabling monitoring captured screenshots without Overview refresh errors (the unsigned frozen EXE/installer remains blocked by SAC on this laptop). CI and published v1.0.2 release results are recorded below after the tag run; the v1.0.1 records that follow remain as history.
 
 - **Reference OS:** Windows 11 Pro Insider Preview (64-bit), build 26340, Windows PowerShell 5.1; Smart App Control / Application Control enforced and the shell is not elevated.
 - **CI OS:** GitHub-hosted `windows-latest` runner (clean disposable Windows machine, administrator session, no Smart App Control enforcement).

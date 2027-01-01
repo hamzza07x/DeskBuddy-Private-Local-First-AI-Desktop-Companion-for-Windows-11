@@ -1,16 +1,16 @@
-; Inno Setup script for DeskBuddy 1.0.1 (standard per-machine x64 install).
+; Inno Setup script for DeskBuddy 1.0.2 (standard per-machine x64 install).
 ;
 ; Build order:
 ;   1. python -m PyInstaller --noconfirm --clean DeskBuddy.spec
 ;   2. iscc installer\DeskBuddy.iss
-; Output: installer\output\DeskBuddy-Setup-1.0.1.exe
+; Output: installer\output\DeskBuddy-Setup-1.0.2.exe
 ;
 ; The application installs under Program Files and registers in Windows
 ; Installed Apps. Mutable user data (%LOCALAPPDATA%\DeskBuddy) is never
 ; touched by install, upgrade or uninstall.
 
 #define MyAppName "DeskBuddy"
-#define MyAppVersion "1.0.1"
+#define MyAppVersion "1.0.2"
 #define MyAppPublisher "DeskBuddy"
 #define MyAppExeName "DeskBuddy.exe"
 #define MyAppId "{{B6F3C0F2-2C7E-4E0B-9C1D-5A4E7F8A9B10}"
@@ -26,13 +26,13 @@ AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}/blob/main/docs/TROUBLESHOOTING.md
 AppUpdatesURL={#MyAppURL}/releases
 AppCopyright=Copyright (C) 2026 DeskBuddy contributors
-VersionInfoVersion=1.0.1.0
+VersionInfoVersion=1.0.2.0
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoCopyright=Copyright (C) 2026 DeskBuddy contributors
 VersionInfoDescription=DeskBuddy Setup
 VersionInfoOriginalFileName=DeskBuddy-Setup-{#MyAppVersion}.exe
 VersionInfoProductName={#MyAppName}
-VersionInfoProductVersion=1.0.1.0
+VersionInfoProductVersion=1.0.2.0
 VersionInfoProductTextVersion={#MyAppVersion}
 DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}

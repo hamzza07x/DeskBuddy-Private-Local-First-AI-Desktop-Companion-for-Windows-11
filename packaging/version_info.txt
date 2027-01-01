@@ -1,7 +1,7 @@
 VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(1, 0, 1, 0),
-    prodvers=(1, 0, 1, 0),
+    filevers=(1, 0, 2, 0),
+    prodvers=(1, 0, 2, 0),
     mask=0x3f,
     flags=0x0,
     OS=0x40004,
@@ -17,12 +17,12 @@ VSVersionInfo(
           [
             StringStruct(u'CompanyName', u'DeskBuddy'),
             StringStruct(u'FileDescription', u'DeskBuddy - private local AI desktop companion'),
-            StringStruct(u'FileVersion', u'1.0.1'),
+            StringStruct(u'FileVersion', u'1.0.2'),
             StringStruct(u'InternalName', u'DeskBuddy'),
             StringStruct(u'LegalCopyright', u'Copyright (C) 2026 DeskBuddy contributors'),
             StringStruct(u'OriginalFilename', u'DeskBuddy.exe'),
             StringStruct(u'ProductName', u'DeskBuddy'),
-            StringStruct(u'ProductVersion', u'1.0.1')
+            StringStruct(u'ProductVersion', u'1.0.2')
           ]
         )
       ]

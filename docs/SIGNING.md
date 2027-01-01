@@ -41,7 +41,7 @@ Windows Smart App Control (SAC) and Application Control block unsigned or untrus
 
 ## Required owner action (external blocker)
 
-At the time of the v1.0.1 release, no publicly trusted code-signing certificate was available on the build laptop or in GitHub repository secrets. **The v1.0.1 artifacts built by this pipeline are unsigned unless you supply a certificate and rebuild.** No certificate was invented, purchased or faked.
+At the time of the v1.0.1 and v1.0.2 releases, no publicly trusted code-signing certificate was available on the build laptop or in GitHub repository secrets. **The v1.0.1 and v1.0.2 artifacts built by this pipeline are unsigned unless you supply a certificate and rebuild.** No certificate was invented, purchased or faked.
 
 The owner must obtain a certificate from a publicly trusted certificate authority or trusted signing service. Options (prices are public list prices as researched in December 2026 and can change; check providers):
 
@@ -72,8 +72,8 @@ Exact owner steps for the included PFX/thumbprint pipeline:
 ## Verifying a signed release yourself
 
 ```powershell
-Get-AuthenticodeSignature .\DeskBuddy-Setup-1.0.1.exe | Format-List Status,StatusMessage,SignerCertificate,TimeStamperCertificate
-Get-FileHash .\DeskBuddy-Setup-1.0.1.exe -Algorithm SHA256
+Get-AuthenticodeSignature .\DeskBuddy-Setup-1.0.2.exe | Format-List Status,StatusMessage,SignerCertificate,TimeStamperCertificate
+Get-FileHash .\DeskBuddy-Setup-1.0.2.exe -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 ```
 

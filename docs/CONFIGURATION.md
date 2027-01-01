@@ -183,7 +183,7 @@ Ollama's own environment variables (for example `OLLAMA_HOST`) are respected by 
   logs/deskbuddy.log (rotating)
 ```
 
-For installed builds `<data-root>` is `%LOCALAPPDATA%\DeskBuddy`. The Windows startup entry is `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\DeskBuddy` = `"<path to DeskBuddy.exe>" --startup` (or the pythonw command from a source checkout). If the v1.0.1 installer created that entry pointing at the installed EXE, the next launch reconciles it into settings (`startup_enabled: true`); the uninstaller removes the value only when it still points at the uninstalling copy, and never touches `<data-root>`.
+For installed builds `<data-root>` is `%LOCALAPPDATA%\DeskBuddy`. The Windows startup entry is `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\DeskBuddy` = `"<path to DeskBuddy.exe>" --startup` (or the pythonw command from a source checkout). If an installer created that entry pointing at the installed EXE, the next launch reconciles it into settings (`startup_enabled: true`); the uninstaller removes the value only when it still points at the uninstalling copy, and never touches `<data-root>`.
 
 ## Deleting your data
 

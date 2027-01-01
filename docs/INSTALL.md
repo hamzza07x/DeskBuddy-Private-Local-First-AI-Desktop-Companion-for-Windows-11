@@ -1,31 +1,31 @@
-# Installing and running DeskBuddy 1.0.1
+# Installing and running DeskBuddy 1.0.2
 
 DeskBuddy is a native Windows 11 x64 desktop application. Ordinary users do **not** need Python, a console, or any source code.
 
 ## 1. Download
 
-Get the release files from the [v1.0.1 GitHub release](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/releases/tag/v1.0.1):
+Get the release files from the [v1.0.2 GitHub release](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/releases/tag/v1.0.2):
 
 | File | Purpose |
 | --- | --- |
-| `DeskBuddy-Setup-1.0.1.exe` | Recommended. Standard per-machine installer with Start Menu, Installed Apps and optional desktop/startup integration. |
-| `DeskBuddy-1.0.1-windows-x64-portable.zip` | No-install copy. Extract the whole `DeskBuddy` folder and run `DeskBuddy.exe`. |
+| `DeskBuddy-Setup-1.0.2.exe` | Recommended. Standard per-machine installer with Start Menu, Installed Apps and optional desktop/startup integration. |
+| `DeskBuddy-1.0.2-windows-x64-portable.zip` | No-install copy. Extract the whole `DeskBuddy` folder and run `DeskBuddy.exe`. |
 | `SHA256SUMS.txt` | SHA-256 hashes of the two packages above. Verify before running, especially if the build is unsigned. |
 | `build-info.json` / `RELEASE_NOTES.md` | Build, version, signature-verification and validation details for that release. |
 
 Verify the download in PowerShell (adjust the path to your Downloads folder):
 
 ```powershell
-Get-FileHash .\DeskBuddy-Setup-1.0.1.exe -Algorithm SHA256
+Get-FileHash .\DeskBuddy-Setup-1.0.2.exe -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
-Get-AuthenticodeSignature .\DeskBuddy-Setup-1.0.1.exe | Format-List Status,StatusMessage,SignerCertificate
+Get-AuthenticodeSignature .\DeskBuddy-Setup-1.0.2.exe | Format-List Status,StatusMessage,SignerCertificate
 ```
 
 If `Status` is `NotSigned`, the build is unsigned (see [Security and signing](#security-and-signing) below). Only run it if you downloaded it from the official repository and the SHA-256 matches. Never disable Smart App Control, Microsoft Defender or another security control to install DeskBuddy.
 
 ## 2. Install (recommended)
 
-1. Double-click `DeskBuddy-Setup-1.0.1.exe`. Windows asks for administrator permission (UAC) because DeskBuddy installs for all users under `C:\Program Files\DeskBuddy`.
+1. Double-click `DeskBuddy-Setup-1.0.2.exe`. Windows asks for administrator permission (UAC) because DeskBuddy installs for all users under `C:\Program Files\DeskBuddy`.
 2. Accept or change the folder. The default `C:\Program Files\DeskBuddy` is recommended.
 3. On the Additional Tasks page choose:
    - **Create a desktop shortcut** (optional, unchecked by default; it is created on the Public desktop because this is a per-machine install).
@@ -35,20 +35,22 @@ If `Status` is `NotSigned`, the build is unsigned (see [Security and signing](#s
 Silent install for managed deployment (administrator PowerShell):
 
 ```powershell
-Start-Process .\DeskBuddy-Setup-1.0.1.exe -Wait -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART'
+Start-Process .\DeskBuddy-Setup-1.0.2.exe -Wait -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART'
 ```
 
 The installer writes per-machine files and registration (the Inno Setup compiler prints an informational warning about per-user `HKCU` usage because of the optional per-user startup task and cleanup; this is expected). It never writes your personal data under Program Files. Silent installs accept optional Inno Setup switches, e.g. `/TASKS=desktopicon,autostart` or `/DIR="D:\Apps\DeskBuddy"`; with no `/TASKS` switch no optional task is selected.
 
 ### Upgrading from 1.0.0
 
-DeskBuddy 1.0.0 installed per-user under `%LOCALAPPDATA%\Programs\DeskBuddy`. Running the 1.0.1 installer as the same Windows user:
+DeskBuddy 1.0.0 installed per-user under `%LOCALAPPDATA%\Programs\DeskBuddy`. Running the 1.0.2 installer as the same Windows user:
 
 - removes the old per-user program files, shortcuts and per-user Installed Apps entry;
 - installs the standard per-machine copy in `C:\Program Files\DeskBuddy` and adds the new Start Menu/Installed Apps registration;
 - preserves `%LOCALAPPDATA%\DeskBuddy` (settings, database, reports, logs, remaining raw screenshots) and Ollama models in `%USERPROFILE%\.ollama`.
 
 If the old copy is still running, close DeskBuddy first. Setup does not run any executable taken from a user-writable registry key during migration.
+
+Upgrading from v1.0.1 works the same way: close DeskBuddy, run the v1.0.2 installer, and `%LOCALAPPDATA%\DeskBuddy` is preserved. v1.0.2 fixes the onboarding dialog crash and Overview refresh errors present in v1.0.1.
 
 ### Existing / custom folders
 
@@ -122,7 +124,7 @@ The same data-preservation rule applies.
 
 ## 7. Security and signing
 
-- **Unsigned v1.0.1 release:** the v1.0.1 artifacts are **unsigned** (`build-info.json` records `"expected_signing": "unsigned"` and `NotSigned` for the app EXE, portable inner EXE and installer) because no publicly trusted code-signing certificate was available. On a PC with Smart App Control (SAC) or Application Control enforced, Windows can block them with `An Application Control policy has blocked this file`; SmartScreen may also warn on downloaded files. If the build you downloaded is unsigned, the only supported options are to use a signed build from the project or run from source; do **not** weaken Windows security. See [SIGNING.md](SIGNING.md) for the owner-supplied publicly trusted certificate requirement, costs, pipeline and remaining external action.
+- **Unsigned v1.0.2 release:** the v1.0.2 artifacts are **unsigned** (`build-info.json` records `"expected_signing": "unsigned"` and `NotSigned` for the app EXE, portable inner EXE and installer) because no publicly trusted code-signing certificate was available. On a PC with Smart App Control (SAC) or Application Control enforced, Windows can block them with `An Application Control policy has blocked this file`; SmartScreen may also warn on downloaded files. If the build you downloaded is unsigned, the only supported options are to use a signed build from the project or run from source; do **not** weaken Windows security. See [SIGNING.md](SIGNING.md) for the owner-supplied publicly trusted certificate requirement, costs, pipeline and remaining external action.
 - **Signed builds:** the build pipeline signs the app EXE before packaging and the installer after compilation using SHA-256 file digests and RFC 3161 timestamping, then verifies with `signtool verify /pa /all`. Signing improves trust and SmartScreen reputation, but a new certificate/release can still show reputation prompts until reputation accumulates; signing does not guarantee immediate SmartScreen/SAC acceptance.
 - **Defender / antivirus:** DeskBuddy does not disable Defender, alter security policies, add exclusions, install services/drivers, download hidden code, or request admin rights at runtime. If a legitimate build is falsely flagged, submit it to Microsoft as developer and verify hashes/signature instead of adding broad exclusions.
 

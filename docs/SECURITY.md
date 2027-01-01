@@ -1,10 +1,10 @@
 # Security, privacy and Windows trust
 
-DeskBuddy is a local-first Windows 11 desktop app. This document records its security model, the Windows trust findings from the v1.0.1 audit, what is verified, and what still requires an external certificate.
+DeskBuddy is a local-first Windows 11 desktop app. This document records its security model, the Windows trust findings from the v1.0.1/v1.0.2 audits, what is verified, and what still requires an external certificate.
 
-## 1. Windows trust: exact v1.0.0/v1.0.1 diagnosis
+## 1. Windows trust: exact v1.0.0/v1.0.1/v1.0.2 diagnosis
 
-On the reference Windows 11 laptop (`Windows 11 Pro Insider Preview`, build 26340), the v1.0.0 and unsigned v1.0.1 packaged EXEs and installer are blocked by **Microsoft Smart App Control / Application Control policy enforcement**, not by Defender antivirus:
+On the reference Windows 11 laptop (`Windows 11 Pro Insider Preview`, build 26340), the v1.0.0 and unsigned v1.0.1 packaged EXEs and installer are blocked by **Microsoft Smart App Control / Application Control policy enforcement**, not by Defender antivirus; the unsigned v1.0.2 release is built by the same pipeline and has the same external signing requirement:
 
 - Launching the EXE or installer fails with `An Application Control policy has blocked this file.`
 - `Microsoft-Windows-CodeIntegrity/Operational` records event **3077** naming the file and saying it did not meet the Enterprise signing level / code integrity policy, followed by event **3118** `Smart App Control Block Deteails` [sic].
@@ -17,7 +17,7 @@ SmartScreen is a separate reputation-based layer: downloaded unsigned apps usual
 ## 2. Authenticode signing status
 
 - The repository provides a complete signing pipeline (`scripts/sign_windows.ps1`, `scripts/build_release.py`, `.github/workflows/tests.yml`): SHA-256 Authenticode signing with RFC 3161 timestamping and mandatory `signtool verify /pa /all` verification. The app EXE is signed **before** the portable ZIP and installer are built, so both packages contain the signed EXE; the installer is signed after compilation.
-- **No publicly trusted code-signing certificate was available on the build laptop or in repository secrets for the v1.0.1 release.** No fake, self-signed or non-trusted certificate is used, and no private key is committed. The v1.0.1 artifacts are therefore explicitly reported as **UNSIGNED** (`build-info.json`, `RELEASE_NOTES.md`, `Get-AuthenticodeSignature` = `NotSigned`). The pipeline never labels an unsigned file signed, and signing alone is never claimed to guarantee Smart App Control or SmartScreen acceptance.
+- **No publicly trusted code-signing certificate was available on the build laptop or in repository secrets for the v1.0.1 and v1.0.2 releases.** No fake, self-signed or non-trusted certificate is used, and no private key is committed. The v1.0.1 and v1.0.2 artifacts are therefore explicitly reported as **UNSIGNED** (`build-info.json`, `RELEASE_NOTES.md`, `Get-AuthenticodeSignature` = `NotSigned`). The pipeline never labels an unsigned file signed, and signing alone is never claimed to guarantee Smart App Control or SmartScreen acceptance.
 - Required external action, certificate types, costs and exact CI secrets are listed in [SIGNING.md](SIGNING.md).
 
 ## 3. Runtime security and privacy design
@@ -49,7 +49,7 @@ SmartScreen is a separate reputation-based layer: downloaded unsigned apps usual
 
 - Offline pytest suite including security-focused tests: loopback-only URL validation, exclusions before capture, path traversal rejection, credential separation, log redaction, email approval/duplicate guards, startup behavior, installer/manifest/build-script static checks.
 - Local build verification (`scripts/validate_artifacts.py`): checks PE version metadata, embedded manifest markers (`asInvoker`, `PerMonitorV2`, `longPathAware`), bundled templates/assets, ZIP integrity, installer metadata, and `Get-AuthenticodeSignature` status. It fails if signing is expected but invalid; it reports `NotSigned` explicitly when unsigned.
-- Installed-app lifecycle verification runs on the clean GitHub Actions Windows runner (`scripts/verify_installed_lifecycle.ps1`): silent install, Start Menu/Desktop shortcut targets, Installed Apps registry values, packaged EXE smoke run, single-instance hand-off, startup entry, uninstall cleanup, data preservation, and upgrade from the published v1.0.0 installer. This runner does **not** enforce Smart App Control. On the reference laptop, local execution of the unsigned v1.0.1 installer/EXE is blocked by the same SAC policy as v1.0.0, so local installed-app verification remains impossible until a signed build exists.
+- Installed-app lifecycle verification runs on the clean GitHub Actions Windows runner (`scripts/verify_installed_lifecycle.ps1`): silent install, Start Menu/Desktop shortcut targets, Installed Apps registry values, packaged EXE smoke run, single-instance hand-off, startup entry, uninstall cleanup, data preservation, and upgrade from the published v1.0.0 installer. This runner does **not** enforce Smart App Control. On the reference laptop, local execution of the unsigned v1.0.1/v1.0.2 installer/EXE is blocked by the same SAC policy as v1.0.0, so local installed-app verification remains impossible until a signed build exists.
 - On-host SAC enforcement on the reference laptop could not be re-tested with a signed build because no publicly trusted certificate is available. This is reported as an external blocker, not as success.
 - If Microsoft Defender flags a legitimate build, verify the SHA-256 and signature (if signed) against the release, then submit the file to Microsoft as a software developer false positive; do not tell users to disable protection or add broad exclusions.
 

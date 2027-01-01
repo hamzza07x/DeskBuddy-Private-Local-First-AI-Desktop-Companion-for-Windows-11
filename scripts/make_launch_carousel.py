@@ -406,7 +406,7 @@ def slide_product(out: Path) -> None:
     d.text((M + 30, 1058), "Code and Windows release on GitHub", font=font(31, "semibold"), fill=rgba(TEXT, 255), anchor="la")
     d.text(
         (M + 30, 1112),
-        "github.com/hamzza07x · DeskBuddy · v1.0.1 (unsigned build; see SIGNING.md)",
+        "github.com/hamzza07x · DeskBuddy · v1.0.2 (unsigned build; see SIGNING.md)",
         font=font(21, "regular"),
         fill=rgba(MUTED, 255),
         anchor="la",

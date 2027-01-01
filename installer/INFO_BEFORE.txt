@@ -1,4 +1,4 @@
-DeskBuddy 1.0.1 — private, local-first AI desktop companion for Windows 11
+DeskBuddy 1.0.2 — private, local-first AI desktop companion for Windows 11
 
 Before you install
 ------------------

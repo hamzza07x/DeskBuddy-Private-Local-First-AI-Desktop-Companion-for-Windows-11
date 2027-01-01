@@ -10,16 +10,16 @@ All version declarations must agree before a build or tag can pass:
 
 | File | Declaration |
 | --- | --- |
-| `app/__init__.py` | `__version__ = "1.0.1"` |
-| `packaging/version_info.txt` | `filevers`/`prodvers` `(1, 0, 1, 0)` and `FileVersion`/`ProductVersion` strings |
-| `packaging/DeskBuddy.manifest` | `assemblyIdentity version="1.0.1.0"` |
-| `installer/DeskBuddy.iss` | `#define MyAppVersion "1.0.1"`, `VersionInfoVersion=1.0.1.0`, `VersionInfoProductVersion=1.0.1.0`, `VersionInfoProductTextVersion={#MyAppVersion}` |
+| `app/__init__.py` | `__version__ = "1.0.2"` |
+| `packaging/version_info.txt` | `filevers`/`prodvers` `(1, 0, 2, 0)` and `FileVersion`/`ProductVersion` strings |
+| `packaging/DeskBuddy.manifest` | `assemblyIdentity version="1.0.2.0"` |
+| `installer/DeskBuddy.iss` | `#define MyAppVersion "1.0.2"`, `VersionInfoVersion=1.0.2.0`, `VersionInfoProductVersion=1.0.2.0`, `VersionInfoProductTextVersion={#MyAppVersion}` |
 
 Check them locally:
 
 ```powershell
 python scripts\check_version.py
-python scripts\check_version.py --tag v1.0.1
+python scripts\check_version.py --tag v1.0.2
 ```
 
 `tests/test_packaging.py` runs the same consistency check in pytest.
@@ -73,7 +73,7 @@ Build the installer alone (after PyInstaller) with:
 
 ```powershell
 & iscc installer\DeskBuddy.iss
-# -> installer\output\DeskBuddy-Setup-1.0.1.exe
+# -> installer\output\DeskBuddy-Setup-1.0.2.exe
 ```
 
 ## Continuous integration (`tests.yml`)
@@ -135,8 +135,8 @@ so pass `-Force` explicitly only in a disposable environment.
 ```powershell
 # On a disposable elevated Windows VM / Sandbox only:
 .\scripts\verify_installed_lifecycle.ps1 `
-  -InstallerPath .\release\v1.0.1\DeskBuddy-Setup-1.0.1.exe `
-  -ReleaseDir .\release\v1.0.1 `
+  -InstallerPath .\release\v1.0.2\DeskBuddy-Setup-1.0.2.exe `
+  -ReleaseDir .\release\v1.0.2 `
   -LegacyInstallerPath .\path\to\DeskBuddy-Setup-1.0.0.exe `
   -Force
 ```
@@ -160,7 +160,7 @@ The script checks:
   `%LOCALAPPDATA%\DeskBuddy`, `monitoring_enabled=false`;
 - single-instance hand-off between two real packaged processes;
 - upgrade from the published v1.0.0 per-user install: legacy program files,
-  per-user shortcuts and per-user Installed Apps key are removed, v1.0.1 is
+  per-user shortcuts and per-user Installed Apps key are removed, v1.0.2 is
   installed per-machine, and data markers in `%LOCALAPPDATA%\DeskBuddy` survive;
 - silent uninstall: binaries, Start Menu/desktop shortcuts, Installed Apps key
   and the matching startup value are removed; `%LOCALAPPDATA%\DeskBuddy` data,
