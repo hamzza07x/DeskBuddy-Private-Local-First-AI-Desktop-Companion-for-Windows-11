@@ -352,6 +352,8 @@ def test_workflow_runs_offline_tests_then_builds_and_verifies_before_release():
     assert "ALL INSTALLED LIFECYCLE CHECKS PASSED" in text
     assert "gh release create" in text
     assert "gh release upload" in text
+    assert 'cmd /c "gh release view' in text
+    assert "*> $null" not in text
     assert "--clobber" in text
     assert "SHA256SUMS.txt" in text
     # workflow-level permissions stay read-only; only publish-release gets write.
