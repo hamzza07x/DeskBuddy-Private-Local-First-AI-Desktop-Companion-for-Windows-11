@@ -458,7 +458,7 @@ try {
     Assert-True ((Get-Content -LiteralPath $uninstallMarker -Raw).Trim() -eq $uninstallToken) 'final uninstall preserved data marker'
 
     Write-Log 'ALL INSTALLED LIFECYCLE CHECKS PASSED'
-    if ($didLegacyUpgrade) { Write-Log 'Included upgrade path: per-user v1.0.0 -> per-machine v1.0.1' }
+    if ($didLegacyUpgrade) { Write-Log "Included upgrade path: per-user v1.0.0 -> per-machine v$Version" }
     exit 0
 }
 catch {
