@@ -172,6 +172,28 @@ Portable inner `DeskBuddy.exe`: 9,026,652 bytes, SHA-256 `232d2171b249e36674cffb
 
 An earlier main run ([53114332470](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/actions/runs/53114332470)) failed in the lifecycle verifier *after* uninstall because `Set-StrictMode -Version Latest` throws when the removed HKCU Run value is read as a missing property. The installer itself passed install/upgrade/smoke/single-instance checks in that run. The verifier now uses a null-safe `Get-DeskBuddyRunValue` helper (covered by `tests/test_packaging.py`) and run `53115152239` passed end to end.
 
+### Published v1.0.1 release (tag build)
+
+Tag workflow run [53117119127](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/actions/runs/53117119127) on tag `v1.0.1` (commit `ee415ab3717f0d7662eb222bb0cd816083a5ef8e5a7bdafe09e1e044ccf9a4ae`) completed **success**:
+
+- `Offline test suite (Windows, Python 3.12)` — success (`215 passed, 4 skipped`).
+- `Build, validate and package release artifacts` — success: build UTC `2027-01-01T09:10:34Z`, Python 3.12.10, PyInstaller 6.22.3, Inno Setup 6.7.1, **45** artifact validation checks passed, `expected_signing: "unsigned"`, `git.describe: "v1.0.1"`, `git.dirty: false`.
+- `Installed-app lifecycle test on clean Windows runner` — success: `ALL INSTALLED LIFECYCLE CHECKS PASSED`, including the per-user v1.0.0 → per-machine v1.0.1 upgrade path.
+- `Publish verified GitHub release for tag` — success: created the non-draft, non-prerelease [v1.0.1 release](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/releases/tag/v1.0.1) with all six assets and appended the CI lifecycle summary to `RELEASE_NOTES.md`.
+
+All six published assets were downloaded from the release on the reference laptop and re-hashed; `SHA256SUMS.txt` matched both packages exactly:
+
+| Asset | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `DeskBuddy-Setup-1.0.1.exe` | 48,807,755 | `3eecc1ffd6feb7c2f81256bb7202595f3735e3946ff2cf462c034fc3950a3483` |
+| `DeskBuddy-1.0.1-windows-x64-portable.zip` | 69,505,685 | `522199bba375012377c63470879c7fdff792ff76b71343c8ba09b9d512cf994d` |
+| `build-info.json` | 7,480 | `7b11db73e5655bbd6ed84d3f49aef5d92502cb98a9fea61d3e76ee5f491a3a6b` |
+| `lifecycle-verification.txt` | 12,401 | `935d5fd3d9d75db4b1169a51dd5ed0fb20c7cf87bb1e94c9d26c5a72db46c9cb` |
+| `RELEASE_NOTES.md` | 5,040 | `174132c004bdb94c5a8a8d7336bd48810bb14a9a902b1764c964dfac0fc1e79b` |
+| `SHA256SUMS.txt` | 199 | `14c698c8d881ea4eebbfa4e3601afa43fc97913a5c3e44eb5fc3764138787be6` |
+
+Published portable inner `DeskBuddy.exe`: 9,026,652 bytes, SHA-256 `42ad3cc6227fcf8de5a981dd6f6046d1b0e0e6d475f475843503e7b0af860482` (same hash in `build-info.json` and the ZIP payload). App EXE, portable inner EXE and installer are all `NotSigned` (`expected_signing: "unsigned"`); the lifecycle log ends with `ALL INSTALLED LIFECYCLE CHECKS PASSED` and the appended upgrade-path line. These published hashes differ from both the local build and the main-branch CI verification build because each build ran separately on a different runner/installer state; always verify against the release's `SHA256SUMS.txt` and `build-info.json`.
+
 ## Manual / script checks
 
 - **UI screenshots:** `python scripts\ui_screenshots.py` seeds a temporary data folder with synthetic activity, opens all five dashboard pages with the native Windows Qt platform, and writes `docs/screenshots/{overview,activity,insights,reports,settings,mascot}.png`. No real screen content is involved. Regenerated 1 January 2027 for v1.0.1 and visually reviewed: the dashboard shows DeskBuddy 1.0.1, Insights renders facts as clean label/value pairs, Reports highlights the selected report, and Settings shows the model catalog.
