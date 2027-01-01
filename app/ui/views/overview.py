@@ -262,6 +262,10 @@ class OverviewPage(QWidget):
         if active:
             nxt = app.next_capture_at()
             if nxt is not None:
+                # APScheduler returns timezone-aware local datetimes; DeskBuddy's
+                # UI and time helpers use local naive datetimes.
+                if nxt.tzinfo is not None:
+                    nxt = nxt.astimezone().replace(tzinfo=None)
                 secs = max(0, int((nxt - now).total_seconds()))
                 detail += f" Next capture in about {secs}s."
         self.status_detail.setText(detail)

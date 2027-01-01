@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -350,6 +350,32 @@ def test_overview_refresh_handles_empty_activity_without_deleting_empty_state(tm
         page.refresh()
         assert page.latest_box.count() == 0
         assert page.latest_empty.isHidden() is False
+    finally:
+        controller._exiting = True
+        controller.window.allow_close()
+        controller.window.close()
+        app_service.shutdown()
+
+
+def test_overview_refresh_accepts_timezone_aware_next_capture_time(tmp_path: Path, monkeypatch):
+    # APScheduler returns a timezone-aware next_run_time while DeskBuddy's UI
+    # clock is local naive; resuming monitoring must not crash the refresh.
+    paths = RuntimePaths.create(tmp_path / "aware-next-capture")
+    qapp = QApplication.instance() or QApplication([])
+    app_service = DeskBuddyApplication(paths, start_services=False, credentials=MemoryCredentialStore())
+    settings = app_service.current_settings()
+    settings.onboarding_complete = True
+    settings.monitoring_enabled = True
+    app_service.settings = app_service.config_manager.save(settings)
+    app_service.privacy.reload(app_service.settings)
+    aware_next = datetime.now().astimezone().replace(microsecond=0) + timedelta(seconds=45)
+    monkeypatch.setattr(app_service, "next_capture_at", lambda: aware_next)
+    controller = DeskBuddyController(app_service, qt_app=qapp, show_dashboard=False, minimized=True, startup=True)
+    try:
+        page = controller.window.overview_page
+        page.refresh()
+        assert "Monitoring active" in page.status_pill.text() or "active" in page.status_detail.text().lower()
+        assert "Next capture in about" in page.status_detail.text()
     finally:
         controller._exiting = True
         controller.window.allow_close()
