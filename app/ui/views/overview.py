@@ -354,8 +354,9 @@ class OverviewPage(QWidget):
             for session in sessions[-3:][::-1]:
                 self.latest_box.addWidget(self._session_row(session))
         else:
+            # latest_empty lives in the card layout, not latest_box: _clear_latest()
+            # deletes every widget in latest_box, so the empty state must stay out of it.
             self.latest_empty.setVisible(True)
-            self.latest_box.addWidget(self.latest_empty)
 
         # Week strip
         start = today - timedelta(days=6)

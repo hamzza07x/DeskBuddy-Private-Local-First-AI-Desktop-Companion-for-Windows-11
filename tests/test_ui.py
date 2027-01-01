@@ -10,7 +10,8 @@ import pytest
 
 pytest.importorskip("PySide6")
 
-from PySide6.QtWidgets import QApplication  # noqa: E402
+from PySide6.QtCore import QCoreApplication, QEvent  # noqa: E402
+from PySide6.QtWidgets import QApplication, QDialog  # noqa: E402
 
 from app.ai.model_manager import ModelStatus  # noqa: E402
 from app.core.application import DeskBuddyApplication  # noqa: E402
@@ -20,6 +21,7 @@ from app.database.models import ScreenshotInsert  # noqa: E402
 from app.mascot.states import MascotState  # noqa: E402
 from app.ui import theme  # noqa: E402
 from app.ui.controller import DeskBuddyController  # noqa: E402
+from app.ui.dialogs import OnboardingDialog  # noqa: E402
 from app.utils.time_utils import now_local  # noqa: E402
 
 TODAY = date.today().isoformat()
@@ -299,3 +301,57 @@ def test_mascot_position_persists_through_controller(ui: UiHarness, tmp_path: Pa
     assert settings.mascot.x is not None and settings.mascot.y is not None
     ctrl.reset_mascot_position()
     QApplication.processEvents()
+
+
+def test_setup_monitoring_button_opens_onboarding_and_enables_monitoring(tmp_path: Path, monkeypatch):
+    paths = RuntimePaths.create(tmp_path / "onboarding")
+    qapp = QApplication.instance() or QApplication([])
+    app_service = DeskBuddyApplication(paths, start_services=False, credentials=MemoryCredentialStore())
+    controller = DeskBuddyController(app_service, qt_app=qapp, show_dashboard=False, minimized=True, startup=True)
+    opened: list[OnboardingDialog] = []
+
+    def fake_exec(dialog: OnboardingDialog):
+        # Constructing the dialog still runs the real UI code; only the blocking event loop is stubbed.
+        opened.append(dialog)
+        dialog.enable_monitoring = True
+        return QDialog.DialogCode.Accepted
+
+    monkeypatch.setattr(OnboardingDialog, "exec", fake_exec)
+    try:
+        assert app_service.current_settings().onboarding_complete is False
+        controller.window.overview_page.refresh()
+        controller.window.overview_page.toggle_btn.click()
+        QApplication.processEvents()
+        assert len(opened) == 1
+        settings = app_service.current_settings()
+        assert settings.onboarding_complete is True
+        assert settings.monitoring_enabled is True
+        assert controller._onboarding_open is False
+    finally:
+        controller._exiting = True
+        controller.window.allow_close()
+        controller.window.close()
+        app_service.shutdown()
+
+
+def test_overview_refresh_handles_empty_activity_without_deleting_empty_state(tmp_path: Path):
+    paths = RuntimePaths.create(tmp_path / "empty-overview")
+    qapp = QApplication.instance() or QApplication([])
+    app_service = DeskBuddyApplication(paths, start_services=False, credentials=MemoryCredentialStore())
+    controller = DeskBuddyController(app_service, qt_app=qapp, show_dashboard=False, minimized=True, startup=True)
+    try:
+        page = controller.window.overview_page
+        page.refresh()
+        assert page.latest_box.count() == 0
+        assert page.latest_empty.isHidden() is False
+        # Let any deleteLater() calls run, then refresh again just like the real event loop.
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        QApplication.processEvents()
+        page.refresh()
+        assert page.latest_box.count() == 0
+        assert page.latest_empty.isHidden() is False
+    finally:
+        controller._exiting = True
+        controller.window.allow_close()
+        controller.window.close()
+        app_service.shutdown()

@@ -69,7 +69,7 @@ class OnboardingDialog(_BaseDialog):
         self.body.addLayout(header)
 
         card = GlassCard(margins=(20, 16, 20, 16), spacing=9)
-        card.addWidget(make_label("How DeskBuddy works", "sectionTitle"))
+        card.vbox.addWidget(make_label("How DeskBuddy works", "sectionTitle"))
         points = [
             ("Explicit opt-in", "Nothing is captured until you enable monitoring below or in the dashboard. Pause or resume at any time — including from the mascot’s right-click menu."),
             ("Local screenshots, local AI", f"While enabled, DeskBuddy takes a screenshot every {interval} seconds and asks a local Ollama vision model ({model}) to describe the visible activity. Screenshots are never uploaded to any cloud service."),
