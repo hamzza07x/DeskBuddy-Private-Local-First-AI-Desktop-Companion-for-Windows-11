@@ -152,7 +152,25 @@ python scripts\verify_startup.py "D:\hamzza07x\Deskbuddy\dist\DeskBuddy\DeskBudd
 
 ## CI/CD and installed-lifecycle verification (v1.0.1)
 
-PENDING_CI_MAIN_RESULTS
+### Main-branch verification run
+
+GitHub Actions run [53115152239](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/actions/runs/53115152239) on clean pushed commit `6875a271fe363a1df3787f4cb676f9bffccdef184ac0a7677ad4ce491f4f87f8` (1 Jan 2027) completed **success**:
+
+- `Offline test suite (Windows, Python 3.12)` — success: `215 passed, 4 skipped`.
+- `Build, validate and package release artifacts` — success: Python 3.12.10, PyInstaller 6.22.3, Inno Setup 6.7.1 (installed by Chocolatey on the runner), **45** artifact validation checks passed, `expected_signing: "unsigned"`, all three executables `NotSigned`; `build-info.json` records git commit `6875a27`, `dirty: false`, build UTC `2027-01-01T08:51:34Z`.
+- `Installed-app lifecycle test on clean Windows runner` — success: `ALL INSTALLED LIFECYCLE CHECKS PASSED` on Windows Server 2025 (NT 10.0.26100), runneradmin. The attached `lifecycle-verification.txt` records silent per-machine install, upgrade from published v1.0.0 (download hash verified as `3E2F0B4E...`), removal of the legacy per-user copy/shortcuts/registration, preservation of `%LOCALAPPDATA%\DeskBuddy` markers, Start Menu/Uninstall and Desktop shortcuts, Installed Apps metadata (`InstallLocation`, `DisplayIcon`, `UninstallString`, `EstimatedSize`, `InstallDate`, `URLInfoAbout`), startup Run value, packaged EXE smoke run (exit 0; log, database and `config.json` created; monitoring disabled; startup reconciled), single-instance hand-off between two packaged processes, uninstall cleanup with data preserved, reinstall without optional tasks reusing the data folder, preserved startup preference handling, and final uninstall preserving data.
+- `Publish verified GitHub release for tag` — skipped on `main` (expected; runs only for `v*` tags).
+
+CI verification build artifacts from that run (downloaded from GitHub Actions artifacts; these are neither the local build nor the published tag assets):
+
+| File | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `DeskBuddy-Setup-1.0.1.exe` | 48,806,772 | `255742a91b33c59fd4bb33b3b73ef5cc9b5b9480426131510e60795892eba1cb` |
+| `DeskBuddy-1.0.1-windows-x64-portable.zip` | 69,506,639 | `816db70ac01dd797c7faef5a447f3076d0d54499b13acd9c490996b5616ffc4e` |
+
+Portable inner `DeskBuddy.exe`: 9,026,652 bytes, SHA-256 `232d2171b249e36674cffbe803764a828ea7b691f4870cd2e0a994e24082abd7` (950 ZIP entries). CI build hashes differ from the local build because the clean runner used Inno Setup 6.7.1 (local: 6.7.3) and fresh build artifacts; the published tag build is rebuilt separately and recorded below.
+
+An earlier main run ([53114332470](https://github.com/hamzza07x/DeskBuddy-Private-Local-First-AI-Desktop-Companion-for-Windows-11/actions/runs/53114332470)) failed in the lifecycle verifier *after* uninstall because `Set-StrictMode -Version Latest` throws when the removed HKCU Run value is read as a missing property. The installer itself passed install/upgrade/smoke/single-instance checks in that run. The verifier now uses a null-safe `Get-DeskBuddyRunValue` helper (covered by `tests/test_packaging.py`) and run `53115152239` passed end to end.
 
 ## Manual / script checks
 
